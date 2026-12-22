@@ -46,12 +46,15 @@ svg{display:block;width:1em;height:1em;fill:currentColor}
 .logo .run{display:inline-block;margin-top:-.1em;padding:.08em .55em .12em;border-radius:.6em;background:var(--rouge);font:400 clamp(26px,7.6vw,44px)/1 "Lilita One";transform:rotate(-3deg);box-shadow:0 .14em 0 var(--encre)}
 .bas{width:min(430px,100%);display:grid;grid-template-columns:1fr auto;gap:12px;margin-top:auto}
 .bas .btn.balle{font-size:34px;min-height:72px;border-radius:26px}.bas .btn.rouge{border-radius:26px;padding:8px 20px 10px}
-.bas p{grid-column:1/-1;text-align:center;color:#fff;font-size:17px;text-shadow:0 2px 0 var(--encre),0 0 8px rgba(36,26,77,.7)}
+.bas p{grid-column:1/-1;text-align:center;text-wrap:balance;color:#fff;font-size:16px;text-shadow:0 2px 0 var(--encre),0 0 8px rgba(36,26,77,.7)}
 .missions{list-style:none;padding:0;display:grid;gap:7px}
 .missions li{position:relative;display:flex;justify-content:space-between;gap:12px;padding:9px 14px 12px;border-radius:14px;background:#fff;font-size:15px;overflow:hidden}
 .missions b{white-space:nowrap;color:#6a5fa3}.missions i{position:absolute;left:0;bottom:0;height:5px;width:calc(var(--p)*100%);background:var(--balle2)}
 .missions .fait{background:var(--balle)}.missions .fait b{color:var(--encre)}.bas .missions{grid-column:1/-1}
 #b-defi{grid-column:1/-1;justify-content:space-between;min-height:52px;font-size:21px}#b-defi small{font:800 15px Nunito,sans-serif;color:#6a5fa3}
+.modes{grid-column:1/-1;display:grid;grid-template-columns:auto auto 1fr;gap:4px;padding:4px;border-radius:18px;background:var(--encre)}
+.modes button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 13px;border-radius:14px;color:#cfc8f0;font-size:15.5px;white-space:nowrap}.modes svg{width:18px;height:18px}
+.modes [aria-checked=true]{background:#fff;color:var(--encre)}.modes [data-mode=marteau][aria-checked=true]{background:var(--rouge);color:#fff}
 /* Affichage en jeu */
 #b-ouaf{--p:1;position:absolute!important;right:calc(18px + var(--sr));bottom:calc(26px + var(--sb));width:84px;height:84px;padding:7px;border-radius:50%;pointer-events:auto!important;background:conic-gradient(var(--balle) calc(var(--p)*1turn),rgba(36,26,77,.45) 0)}
 #b-ouaf span{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:var(--encre);color:#a49cd0;font:400 23px "Lilita One",sans-serif}#b-ouaf.pret span{background:#fff;color:var(--encre)}#b-ouaf:active span{transform:scale(.92)}
@@ -106,8 +109,10 @@ svg{display:block;width:1em;height:1em;fill:currentColor}
  #toast{top:34%}.centre{position:absolute;top:calc(14px + var(--st));left:50%;translate:-50% 0;width:300px}#energie{margin-top:0}#lettres{margin-top:8px}#bonus{top:calc(98px + var(--st))}
 }
 @media (max-height:520px){.bas .missions{display:none}.panneau{gap:9px;padding:14px 20px;border-radius:24px;width:min(560px,100%)}.panneau h2{font-size:26px}.total .gros{font-size:42px}#bonus{grid-auto-flow:column;top:auto;bottom:18px}#fin .missions{display:none}.bas .btn.balle{min-height:58px;font-size:28px}}
-@media (max-height:780px) and (max-aspect-ratio:1/1){.bas .missions li:nth-child(n+3){display:none}}
-@media (max-height:640px) and (max-aspect-ratio:1/1){.bas .missions{display:none}}
+@media (max-height:950px) and (max-aspect-ratio:1/1){.bas .missions li:nth-child(n+3){display:none}}
+@media (max-height:800px) and (max-aspect-ratio:1/1){.bas .missions li:nth-child(n+2){display:none}}
+@media (max-height:700px) and (max-aspect-ratio:1/1){.bas .missions{display:none}}
+@media (max-height:520px){.bas{gap:7px}#b-defi{min-height:44px}.modes button{min-height:38px}.bas p{font-size:14px}}
 @media (prefers-reduced-motion:reduce){#energie.bas{animation:none}#toast.on{animation-duration:1.4s;animation-name:fondu}@keyframes fondu{0%,100%{opacity:0}15%,80%{opacity:1}}}
 
 </style>
@@ -146,9 +151,10 @@ svg{display:block;width:1em;height:1em;fill:currentColor}
   </div>
   <div class="logo"><h1 aria-label="Doudou"><span>D</span><span>o</span><span>u</span><span>d</span><span>o</span><span>u</span></h1><div class="run">Run</div></div>
   <div class="bas">
-    <p id="m-best"></p>
     <ul id="m-mis" class="missions"></ul>
     <button id="b-defi" class="btn"><span>Défi du jour</span><small id="m-defi"></small></button>
+    <div class="modes" role="radiogroup" aria-label="Difficulté"><button role="radio" data-mode="facile">Facile</button><button role="radio" data-mode="normal">Normal</button><button role="radio" data-mode="marteau"><svg><use href="#i-marteau"/></svg>Marteau pilon !</button></div>
+    <p id="m-best"></p>
     <button id="b-jouer" class="btn balle">Jouer</button>
     <button id="b-boutique" class="btn rouge"><svg><use href="#i-niche"/></svg>Niche</button>
   </div>
@@ -182,6 +188,7 @@ svg{display:block;width:1em;height:1em;fill:currentColor}
 <symbol id="i-pause" viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="2"/><rect x="14" y="4" width="5" height="16" rx="2"/></symbol>
 <symbol id="i-retour" viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-installer" viewBox="0 0 24 24"><path d="M12 3v11M7 9.500l5 5 5-5M4 20h16" fill="none" stroke="currentColor" stroke-width="3.400" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-marteau" viewBox="0 0 24 24"><path d="M4 3h13a4 4 0 0 1 4 4v3h-5V9h-2.500v12a1.500 1.500 0 0 1-1.500 1.500h-2A1.500 1.500 0 0 1 8.500 21V9H4z"/></symbol>
 <symbol id="i-musique" viewBox="0 0 24 24"><path d="M9 4.5 20 2v13.5a3.5 3.5 0 1 1-3-3.4V7l-5 1.2v10.3a3.5 3.5 0 1 1-3-3.4z"/></symbol>
 <symbol id="i-son" viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.6 5.6a9 9 0 0 1 0 12.8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
 <symbol id="i-niche" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2 1.5 11l1.8 2L5 11.6V21h14v-9.4l1.7 1.4 1.8-2zM8.5 21v-5a3.5 3.5 0 0 1 7 0v5z"/></symbol>
@@ -4834,7 +4841,21 @@ const SAVE = Object.assign({
 // Sauvegardes d'avant le boxer : il devient le Doudou par défaut, le reste est conservé
 if (!SAVE.coats.includes('boxer')) { SAVE.coats.unshift('boxer'); if (SAVE.coat === 'caramel') SAVE.coat = 'boxer'; }
 SAVE.up.endurance ??= 0;
+SAVE.mode ??= 'normal';
+SAVE.records ??= { facile: 0, normal: SAVE.best || 0, marteau: 0 };   // un record par difficulté
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch (e) { /* navigation privée : partie non sauvegardée */ } };
+
+// ---------- Difficulté ----------
+// v0, v1 : vitesse de départ et maximale | ecart : distance entre les obstacles | dens : densité
+// en : fatigue | choc : durée (s) pendant laquelle un 2e choc de côté est fatal | chasse : ardeur du molosse
+// tir : délai pour voir venir les déchets du camion | os : multiplicateur des os gagnés
+const MODES = {
+  facile: { nom: 'Facile', txt: 'Plus lent et moins fatigant', v0: 12.5, v1: 9.5, ecart: 1.2, dens0: 0, dens: 5000, densMax: .6, en: .62, choc: 2.5, chasse: .5, tir: 1.2, os: 1 },
+  normal: { nom: 'Normal', txt: 'Le jeu comme il est prévu', v0: 15, v1: 16, ecart: 1, dens0: 0, dens: 2600, densMax: 1, en: 1, choc: 5, chasse: .72, tir: 1, os: 1 },
+  marteau: { nom: 'Marteau pilon !', txt: 'Vite et serré, os doublés', v0: 19, v1: 18, ecart: .84, dens0: .45, dens: 2200, densMax: 1.15, en: 1.3, choc: 12, chasse: .92, tir: .86, os: 2 },
+};
+const MD = () => G.defi ? MODES.normal : MODES[SAVE.mode] || MODES.normal;   // le défi du jour est le même pour tous
+const densite = (d) => { const m = MD(); return clamp(m.dens0 + d / m.dens, 0, m.densMax); };
 
 const LANES = [-2.2, 0, 2.2];
 const coarse = matchMedia('(pointer: coarse)').matches;
@@ -5014,7 +5035,7 @@ function resetRun() {
   obs = []; bones = []; items = []; balles.forEach((b) => scene.remove(b.m)); balles.length = 0; camionM.visible = false; chaseM.visible = false;
   G.rng = G.defi ? seeded(graine(aujourdhui())) : Math.random;
   Object.assign(G, {
-    D: 0, speed: 15, x: 0, y: 0, vy: 0, lane: 1, from: 1, slide: 0, wantSlide: false, jumpBuf: 0, air: false, t: 0,
+    D: 0, speed: MD().v0, x: 0, y: 0, vy: 0, lane: 1, from: 1, slide: 0, wantSlide: false, jumpBuf: 0, air: false, t: 0,
     score: 0, os: 0, combo: 0, comboT: 0, mult: 1, letters: 0, pw: { aimant: 0, bulle: 0, double: 0 }, sup: 0, inv: 0, stumble: 0,
     gen: { d: 34, lane: 1, n: 0, busy: [0, 0, 0], letterD: 90, powD: 160, bowlD: 330, sec: 0, albD: 200, forkW: -1, bossW: -1 }, boss: null, chase: null, chW: -1, chK: 0, barkT: 0, barkA: 0, rec: [], recT: 0, cause: '', en: 100, plat: 0, pannes: 0, faim: false, revives: 0, banked: 0, koZ: 0, shake: 0, koT: 0, hint: 0, leave: null, camK: 0,
     st: { sauts: 0, glisses: 0, froles: 0, bonus: 0, supers: 0, os: 0, dist: 0, chats: 0 },
@@ -5042,8 +5063,8 @@ function addItem(type, lane, d, y = 1.1, extra = null) {
 // aléatoire mais jamais impossible.
 function genRow() {
   if (genEvent()) return;
-  const g = G.gen, B = byBiome[BIOMES[biomeAt(g.d)].id], diff = clamp(g.d / 2600, 0, 1), sp = speedAt(g.d);
-  const gap = sp * lerp(1.22, .84, diff), d = g.d + gap, prev = g.lane; g.n++;
+  const g = G.gen, B = byBiome[BIOMES[biomeAt(g.d)].id], diff = densite(g.d), sp = speedAt(g.d);
+  const gap = sp * lerp(1.22, .84, Math.min(1, diff)) * MD().ecart, d = g.d + gap, prev = g.lane; g.n++;
   const free = (l, a) => g.busy[l] < a;
   // Passage de monde : on laisse respirer
   const nearArch = d % BIOME_LEN < 16 && d > 100;
@@ -5122,12 +5143,12 @@ function genFork(w) {
   addObs(pick(B.low), 'low', calm, s + 46);
   trace(s, window.__risque ? risk : calm, 'none'); if (!window.__risque) trace(s + 46, calm, 'low');
   let k = RNG() < .5;
-  for (let d = s + 13; d < s + L - 6; d += sp * .92) { addObs(pick(k ? B.low : B.high), k ? 'low' : 'high', risk, d); if (window.__risque) trace(d, risk, k ? 'low' : 'high'); addBone(LANES[risk], k ? 2.3 : .45, d, true); addBone(LANES[risk], .55, d + sp * .46, true); addBone(LANES[risk], .55, d + sp * .46 - 2, false); k = !k; }
+  for (let d = s + 13; d < s + L - 6; d += sp * .92 * Math.max(.9, MD().ecart)) { addObs(pick(k ? B.low : B.high), k ? 'low' : 'high', risk, d); if (window.__risque) trace(d, risk, k ? 'low' : 'high'); addBone(LANES[risk], k ? 2.3 : .45, d, true); addBone(LANES[risk], .55, d + sp * .46, true); addBone(LANES[risk], .55, d + sp * .46 - 2, false); k = !k; }
   addItem(pick(['aimant', 'bulle', 'double']), risk, s + L - 1);
   g.busy.fill(s + L); g.lane = 1; g.d = s + L + sp * .9; g.n++; boneLine(calm, 1, s + L + 1, g.d); trace(g.d, 1, 'none');
 }
 function genBoss(w) {
-  const g = G.gen, sp = speedAt(g.d), diff = clamp(g.d / 2600, 0, 1), z0 = w * BIOME_LEN + 300, rows = [];
+  const g = G.gen, sp = speedAt(g.d), diff = densite(g.d), z0 = w * BIOME_LEN + 300, rows = [];
   let last = Math.max(g.d, ...g.busy), d = Math.max(last + sp * 1.5, z0 + 18), lane = g.lane, n = 0; trace(last, lane, 'none');
   G.boss = { d0: d, d1: d, hits: 0, x: 0, st: 'la', t: 0, w };
   while (d < z0 + 142) {
@@ -5135,11 +5156,11 @@ function genBoss(w) {
     if (act === 'low') addObs(pick(['sac', 'poubelles']), 'low', nx, d, { jet: true });
     for (let l = 0; l < 3; l++) if (l !== nx && (l === lane || RNG() < .45 + diff * .4)) { const t = RNG() < .55; addObs(t ? 'frigo' : pick(['sac', 'poubelles']), t ? 'tall' : 'low', l, d, { jet: true }); }
     boneLine(lane, nx, last + sp * .25, d - (act === 'low' ? 4 : 1)); addItem('balle', n === 0 || RNG() < .65 ? nx : pick([0, 1, 2]), d - sp * .55, 1);
-    trace(d, nx, act); rows.push(d); last = d; lane = nx; n++; G.boss.d1 = d; d += sp * lerp(1.18, .95, diff);
+    trace(d, nx, act); rows.push(d); last = d; lane = nx; n++; G.boss.d1 = d; d += sp * lerp(1.18, .95, Math.min(1, diff)) * MD().ecart;
   }
   g.lane = lane; g.d = Math.max(last + sp * .5, z0 + 150); g.busy.fill(0); g.n++;
 }
-const speedAt = (d) => 15 + 16 * (1 - Math.exp(-d / 2400));
+const speedAt = (d) => MD().v0 + MD().v1 * (1 - Math.exp(-d / 2400));
 
 // =====================================================================
 // 7. COMMANDES
@@ -5189,7 +5210,7 @@ function hit(o, side) {
   if (G.inv > 0 || G.sup > 0) return;
   if (G.pw.bulle > 0) { G.pw.bulle = 0; G.inv = 1.6; burst(G.x, 1, 0, 26, ['#8fe0ff', '#ffffff'], { v: 6 }); if (o.kind === 'median') G.lane = G.from !== 1 ? G.from : 0; else if (o.kind !== 'long') smash(o); else if (side) G.lane = G.from; AU.play('pop'); G.shake = .3; toast('Sauvé par la bulle', 'frole'); return; }
   if (side && G.stumble <= 0) { // Choc de côté : on trébuche une fois
-    G.lane = G.from; G.stumble = 5; G.inv = .35; G.en = Math.max(1, G.en - EN.choc); if (G.chase) G.chase.gap -= .45; G.combo = 0; G.mult = 1; G.shake = .35; AU.play('non'); AU.play('ouaf'); burst(G.x, .8, 0, 8, ['#ffffff', '#ffd23f'], {}); toast('Attention !', 'aie'); buzz(40); return;
+    G.lane = G.from; G.stumble = MD().choc; G.inv = .35; G.en = Math.max(1, G.en - EN.choc); if (G.chase) G.chase.gap -= .45; G.combo = 0; G.mult = 1; G.shake = .35; AU.play('non'); AU.play('ouaf'); burst(G.x, .8, 0, 8, ['#ffffff', '#ffd23f'], {}); toast('Attention !', 'aie'); buzz(40); return;
   }
   crash();
 }
@@ -5200,7 +5221,7 @@ function crash() { G.state = 'ko'; G.koT = 1.25; G.vy = 8; G.slide = 0; G.shake 
 // La jauge (0 à 100) baisse en continu, de plus en plus vite avec la distance.
 // Seuls les os, les gamelles et le mode Super Doudou la remontent.
 const EN = { os: 1.1, dore: 5, gamelle: 35, bonus: 5, choc: 10, base: 3.7, pente: 1.3, panne: 2.4 };
-const drain = (D) => (EN.base + EN.pente * D / 1000) * (1 - niv('endurance') * .05);
+const drain = (D) => (EN.base + EN.pente * D / 1000) * (1 - niv('endurance') * .05) * MD().en;
 function feed(v) { if (G.plat > 0) { G.plat = 0; v += Math.max(0, 14 - G.pannes * 4); toast('Ouf !', 'bonus'); } G.en = Math.min(100, G.en + v); if (G.en > 35) G.faim = false; }
 function fatigue(dt) {
   if (G.sup > 0) { G.en = Math.min(100, G.en + 30 * dt); return; }
@@ -5248,7 +5269,7 @@ function poursuite(adv) {
   const w = Math.floor(G.D / BIOME_LEN), loc = G.D - w * BIOME_LEN;
   if (!G.chase && w % 2 === 1 && G.chW !== w && loc > 30 && loc < 130 && G.sup <= 0 && G.plat <= 0) { G.chW = w; G.chase = { d0: G.D, d1: w * BIOME_LEN + 285, gap: .8 }; chaseM.visible = true; chaseM.position.set(G.x, 0, 11); AU.play('ouaf', 1); toast('Le molosse te course !', 'aie'); buzz([40, 40, 40]); }
   const c = G.chase; if (!c) return;
-  c.gap -= .72 * adv / (c.d1 - c.d0);
+  c.gap -= MD().chasse * adv / (c.d1 - c.d0);
   if (c.gap <= 0) { if (G.inv > 0) c.gap = .05; else if (G.pw.bulle > 0) { G.pw.bulle = 0; c.gap = .6; AU.play('pop'); toast('Sauvé par la bulle', 'frole'); } else { G.cause = 'molosse'; G.chase = null; crash(); return; } }
   if (G.D > c.d1) finPoursuite(false);
 }
@@ -5257,7 +5278,7 @@ function finPoursuite(vol) { G.chase = null; if (vol) return; const p = 300 * ga
 // ---------- Camion-poubelle ----------
 const camionM = new THREE.Mesh(GEO('camion'), MAT); camionM.castShadow = true; camionM.visible = false; camionM.frustumCulled = false; scene.add(camionM);
 const balles = [], marqueGeo = new THREE.CircleGeometry(1, 24), marqueMat = worldify(new THREE.MeshBasicMaterial({ color: '#ff3a3a', transparent: true, opacity: .45, depthWrite: false }));
-const jetT = () => G.speed * 1.75, jetL = () => G.speed * .95;  // distance de lancer, distance d'atterrissage
+const jetT = () => G.speed * 1.75 * MD().tir, jetL = () => G.speed * .95 * MD().tir;  // distance de lancer, distance d'atterrissage
 function camion(dt) {
   const b = G.boss; if (!b) return; const off = jetT() + 2.5, t = U.uTime.value;
   if (b.st === 'la') {
@@ -5385,7 +5406,7 @@ function step(dt) {
     let z = b.d - G.D;
     if (mag && z < 13 && z > -1 && Math.abs(b.y - G.y) < (sup ? 2.5 : 6)) { const k = 1 - Math.exp(-(sup ? 6 : 10) * dt); b.x = lerp(b.x, G.x, k); b.y = lerp(b.y, G.y + .7, k); b.d = lerp(b.d, G.D, k * .6); z = b.d - G.D; }
     if (Math.abs(z) < .95 && Math.abs(b.x - G.x) < .95 && b.y - G.y < 1.75 && b.y - G.y > -.7) {
-      b.dead = true; const v = b.gold ? 10 : 1; feed(b.gold ? EN.dore : EN.os); G.os += v; G.st.os += v; mission('os', v); if (G.chase) G.chase.gap = Math.min(1, G.chase.gap + .004 * v); addCombo(b.gold ? 4 : 1); G.score += 10 * v * gain(); AU.play('os', G.combo); burst(b.x, b.y, -.2, b.gold ? 14 : 4, b.gold ? ['#ffd23f', '#fff2a8'] : ['#fff6dc', '#ffe08a'], { v: 2.6, s: .07, L: .35, g: 4 });
+      b.dead = true; const v = b.gold ? 10 : 1; feed(b.gold ? EN.dore : EN.os); G.os += v * MD().os; G.st.os += v; mission('os', v); if (G.chase) G.chase.gap = Math.min(1, G.chase.gap + .004 * v); addCombo(b.gold ? 4 : 1); G.score += 10 * v * gain(); AU.play('os', G.combo); burst(b.x, b.y, -.2, b.gold ? 14 : 4, b.gold ? ['#ffd23f', '#fff2a8'] : ['#fff6dc', '#ffe08a'], { v: 2.6, s: .07, L: .35, g: 4 });
     }
   }
   for (const it of items) { if (it.type === 'L' && it.d - G.D < VIEW * .8 && !it.k) { it.k = 1; } if (!it.dead && Math.abs(it.d - G.D) < 1 && Math.abs(it.x - G.x) < 1.1 && Math.abs(it.y - G.y - .7) < 1.5) { if (it.type === 'L' && G.letters >= 6) continue; takeItem(it); } }
@@ -5496,25 +5517,34 @@ let hintT; function hint(txt, ms = 250) { const e = $('aide'); if (e.textContent
 function missionsHTML() { return SAVE.mis.map((m) => `<li class="${m.v >= m.n ? 'fait' : ''}"><span>${MTYPES[m.ty].t(fmt(m.n))}</span><b>${m.v >= m.n ? '+' + m.r + ' os' : fmt(m.v) + ' / ' + fmt(m.n)}</b><i style="--p:${m.v / m.n}"></i></li>`).join(''); }
 function menu() {
   persist(); G.defi = false; G.state = 'menu'; resetRun(); G.state = 'menu'; updateAmb(0, true); show('hud', false); show('fin', false); show('pause', false); show('menu', true);
-  $('m-best').textContent = SAVE.best ? 'Record : ' + fmt(SAVE.best) : 'Attrape les os, évite les chats'; $('m-os').textContent = fmt(SAVE.os); $('m-mis').innerHTML = missionsHTML();
+  majMode(); $('m-os').textContent = fmt(SAVE.os); $('m-mis').innerHTML = missionsHTML();
   const d = SAVE.defi, fait = d && d.j === aujourdhui(), serie = d && (fait || d.j === hier()) ? d.serie : 0; $('m-defi').textContent = fait ? fmt(d.score) + ' points' : serie ? serie + (serie > 1 ? ' jours de suite' : ' jour de suite') : 'Un seul essai compté';
 }
+// ---------- Difficulté : un record par mode (le défi du jour compte dans Normal) ----------
+const cleMode = () => G.defi ? 'normal' : SAVE.mode;
+function noteRecord(s, garder = true) { const k = cleMode(), rec = s > SAVE.records[k]; if (rec && garder) { SAVE.records[k] = s; SAVE.best = Math.max(SAVE.best, s); } return rec; }
+function majMode() {
+  for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-checked', b.dataset.mode === SAVE.mode);
+  const r = SAVE.records[SAVE.mode]; $('m-best').textContent = MODES[SAVE.mode].txt + (r ? `. Record : ${fmt(r)}` : '');
+}
+for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => { SAVE.mode = b.dataset.mode; persist(); majMode(); AU.play(SAVE.mode === 'marteau' ? 'boum' : 'pop'); if (SAVE.mode === 'marteau') { G.shake = .3; buzz(40); } };
+
 function play(defi = false) {
   AU.init(); renewMissions(); G.defi = defi; G.compte = false;
   if (defi) { G.jour = aujourdhui(); if (SAVE.defi?.j !== G.jour) { G.compte = true; SAVE.defi = { j: G.jour, score: 0, dist: 0, serie: SAVE.defi?.j === hier() ? SAVE.defi.serie + 1 : 1 }; } }
   persist(); resetRun(); updateAmb(0, true); G.state = 'run'; G.camY = 0; hudLetters(); hud();
   for (const i of ['menu', 'fin', 'pause', 'boutique']) show(i, false); show('hud', true); AU.play('ouaf', 1); document.activeElement?.blur?.();
-  if (defi) toast(G.compte ? 'Défi du jour' : 'Entraînement', 'monde');
+  if (defi) toast(G.compte ? 'Défi du jour' : 'Entraînement', 'monde'); else if (SAVE.mode === 'marteau') { toast('Marteau pilon !', 'aie'); AU.play('boum'); }
 }
 function pause() { if (G.state !== 'run') return; G.state = 'pause'; finDefi(); $('p-mis').innerHTML = missionsHTML(); show('pause', true); AU.ctx?.suspend(); persist(); }
 function resume() { show('pause', false); G.state = 'run'; AU.ctx?.resume(); last = performance.now(); document.activeElement?.blur?.(); }
 const reviveCost = () => 100 * 2 ** G.revives;
 function gameOver() {
-  G.state = 'over'; const s = Math.floor(G.score), rec = s > SAVE.best; SAVE.os += G.os - (G.banked || 0); G.banked = G.os;
-  finDefi(); if (rec) SAVE.best = s; SAVE.bestD = Math.max(SAVE.bestD, Math.floor(G.D)); persist();
+  G.state = 'over'; const s = Math.floor(G.score), rec = noteRecord(s, false); SAVE.os += G.os - (G.banked || 0); G.banked = G.os;
+  finDefi(); noteRecord(s); SAVE.bestD = Math.max(SAVE.bestD, Math.floor(G.D)); persist();
   $('f-titre').textContent = rec && s > 0 ? 'Nouveau record' : G.cause === 'molosse' ? 'Le molosse t\'a eu' : G.en <= 0 ? 'Doudou est raplapla' : ['Ouille !', 'Aïe, la truffe !', 'Raté de peu', 'Doudou voit des étoiles'][Math.floor(Math.random() * 4)];
-  $('f-score').textContent = fmt(s); $('f-dist').textContent = fmt(G.D) + ' m'; $('f-os').textContent = '+' + fmt(G.os); $('f-best').textContent = fmt(SAVE.best); $('f-mis').innerHTML = missionsHTML();
-  const c = reviveCost(), b = $('b-revive'); b.hidden = G.revives > 2 || G.defi; $('b-partage').hidden = !G.defi; $('f-defi').hidden = !G.defi; $('f-defi').textContent = G.compte ? `Défi du jour, série de ${SAVE.defi.serie}` : `Entraînement. Ton score du jour : ${fmt(SAVE.defi?.score || 0)}`; $('b-rejouer').textContent = G.defi ? 'S\'entraîner' : 'Rejouer'; b.disabled = SAVE.os < c; $('f-cost').textContent = fmt(c); $('f-solde').textContent = `Niche (${fmt(SAVE.os)})`;
+  $('f-score').textContent = fmt(s); $('f-dist').textContent = fmt(G.D) + ' m'; $('f-os').textContent = '+' + fmt(G.os); $('f-best').textContent = fmt(SAVE.records[cleMode()]); $('f-mis').innerHTML = missionsHTML();
+  const c = reviveCost(), b = $('b-revive'); b.hidden = G.revives > 2 || G.defi; $('b-partage').hidden = !G.defi; $('f-defi').hidden = false; $('f-defi').textContent = !G.defi ? 'Mode ' + MD().nom : G.compte ? `Défi du jour, série de ${SAVE.defi.serie}` : `Entraînement. Ton score du jour : ${fmt(SAVE.defi?.score || 0)}`; $('b-rejouer').textContent = G.defi ? 'S\'entraîner' : 'Rejouer'; b.disabled = SAVE.os < c; $('f-cost').textContent = fmt(c); $('f-solde').textContent = `Niche (${fmt(SAVE.os)})`;
   show('hud', false); show('fin', true); if (rec && s > 0) { AU.play('super'); burst(0, 3, -2, 50, ['#ff5a6e', '#ffd23f', '#5fe08a', '#4fc0ff', '#b07cff'], { v: 7, s: .13, L: 1.8, g: 5 }); }
 }
 function revive() {
@@ -5570,7 +5600,7 @@ $('b-partage').onclick = async () => {
   try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text); $('b-partage').textContent = 'Score copié'; } catch (e) { $('b-partage').textContent = 'Partage impossible ici'; } setTimeout(() => { $('b-partage').textContent = 'Partager mon score'; }, 2200);
 }; $('b-boutique').onclick = $('b-boutique2').onclick = openShop; $('b-retour').onclick = closeShop; $('b-pause').onclick = pause; $('b-reprendre').onclick = resume;
-$('b-quitter').onclick = () => { finDefi(); SAVE.os += G.os - (G.banked || 0); G.banked = G.os; if (G.score > SAVE.best) SAVE.best = Math.floor(G.score); AU.ctx?.resume(); menu(); }; $('b-accueil').onclick = menu; $('b-revive').onclick = revive;
+$('b-quitter').onclick = () => { finDefi(); SAVE.os += G.os - (G.banked || 0); G.banked = G.os; noteRecord(Math.floor(G.score)); AU.ctx?.resume(); menu(); }; $('b-accueil').onclick = menu; $('b-revive').onclick = revive;
 function toggles() { for (const b of document.querySelectorAll('[data-opt]')) { const on = SAVE[b.dataset.opt]; b.setAttribute('aria-pressed', on); b.classList.toggle('off', !on); } }
 for (const b of document.querySelectorAll('[data-opt]')) b.onclick = () => { if (!sonAvant && SAVE[b.dataset.opt]) { AU.init(); return; } SAVE[b.dataset.opt] = !SAVE[b.dataset.opt]; persist(); AU.init(); AU.apply(); toggles(); };
 
