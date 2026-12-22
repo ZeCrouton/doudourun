@@ -34,6 +34,9 @@ svg{display:block;width:1em;height:1em;fill:currentColor}
 .rond{width:50px;height:50px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:24px;box-shadow:0 4px 0 rgba(36,26,77,.28)}
 .rond.off{background:#cfcbe4;color:#7f78a8}
 .solde{display:flex;align-items:center;gap:8px;height:44px;padding:0 16px 0 12px;border-radius:22px;background:var(--encre);color:#fff;font-size:18px;font-variant-numeric:tabular-nums}.solde svg{width:26px;height:26px;color:#ffe9b8}
+#b-installer{display:flex;align-items:center;gap:7px;height:44px;padding:0 15px 0 12px;border-radius:22px;background:var(--balle);font-size:16px;box-shadow:0 4px 0 var(--balle2)}#b-installer:active{transform:translateY(3px);box-shadow:0 1px 0 var(--balle2)}#b-installer svg{width:20px;height:20px}
+#aide.longue{bottom:auto;top:calc(84px + var(--st));z-index:5;width:min(360px,90vw)}
+@media (max-width:400px){#menu .haut{flex-wrap:wrap}#b-installer{order:5;margin-left:auto}#menu .logo{margin-top:0}}
 /* Menu */
 #menu{flex-direction:column;justify-content:space-between;align-items:center}
 .haut{width:100%;display:flex;align-items:center;gap:10px}.haut .solde{margin-right:auto}
@@ -137,6 +140,7 @@ svg{display:block;width:1em;height:1em;fill:currentColor}
 <section id="menu" class="ecran" hidden>
   <div class="haut">
     <div class="solde"><svg><use href="#i-os"/></svg><span id="m-os">0</span></div>
+    <button id="b-installer" hidden><svg><use href="#i-installer"/></svg>Installer</button>
     <button class="rond" data-opt="musique" aria-label="Musique"><svg><use href="#i-musique"/></svg></button>
     <button class="rond" data-opt="son" aria-label="Son"><svg><use href="#i-son"/></svg></button>
   </div>
@@ -177,6 +181,7 @@ svg{display:block;width:1em;height:1em;fill:currentColor}
 <symbol id="i-os" viewBox="0 0 24 24"><path d="M7.2 3.2a3 3 0 0 0-2.7 3.7A3 3 0 1 0 7 12.2l5 5a3 3 0 1 0 5.3 2.5 3 3 0 1 0 2.5-5.4 3 3 0 0 0-3-.9l-5.2-5.2A3 3 0 0 0 7.2 3.2z" transform="rotate(8 12 12)"/></symbol>
 <symbol id="i-pause" viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="2"/><rect x="14" y="4" width="5" height="16" rx="2"/></symbol>
 <symbol id="i-retour" viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-installer" viewBox="0 0 24 24"><path d="M12 3v11M7 9.500l5 5 5-5M4 20h16" fill="none" stroke="currentColor" stroke-width="3.400" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-musique" viewBox="0 0 24 24"><path d="M9 4.5 20 2v13.5a3.5 3.5 0 1 1-3-3.4V7l-5 1.2v10.3a3.5 3.5 0 1 1-3-3.4z"/></symbol>
 <symbol id="i-son" viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.6 5.6a9 9 0 0 1 0 12.8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
 <symbol id="i-niche" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2 1.5 11l1.8 2L5 11.6V21h14v-9.4l1.7 1.4 1.8-2zM8.5 21v-5a3.5 3.5 0 0 1 7 0v5z"/></symbol>
@@ -5426,7 +5431,7 @@ function hud() {
 }
 function hudLetters() { [...$('lettres').children].forEach((e, i) => e.classList.toggle('on', i < G.letters)); $('lettres').classList.toggle('plein', G.letters === 6); }
 let toastT; function toast(txt, cls) { const e = $('toast'); e.textContent = txt; e.className = cls; void e.offsetWidth; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 1500); }
-let hintT; function hint(txt) { const e = $('aide'); if (e.textContent !== txt) e.textContent = txt; e.classList.add('on'); clearTimeout(hintT); hintT = setTimeout(() => e.classList.remove('on'), 250); }
+let hintT; function hint(txt, ms = 250) { const e = $('aide'); if (e.textContent !== txt) e.textContent = txt; e.classList.toggle('longue', ms > 250); e.classList.add('on'); clearTimeout(hintT); hintT = setTimeout(() => e.classList.remove('on'), ms); }
 function missionsHTML() { return SAVE.mis.map((m) => `<li class="${m.v >= m.n ? 'fait' : ''}"><span>${MTYPES[m.ty].t(fmt(m.n))}</span><b>${m.v >= m.n ? '+' + m.r + ' os' : fmt(m.v) + ' / ' + fmt(m.n)}</b><i style="--p:${m.v / m.n}"></i></li>`).join(''); }
 function menu() {
   persist(); G.defi = false; G.state = 'menu'; resetRun(); G.state = 'menu'; updateAmb(0, true); show('hud', false); show('fin', false); show('pause', false); show('menu', true);
@@ -5513,6 +5518,21 @@ for (const b of document.querySelectorAll('[data-opt]')) b.onclick = () => { if 
 let sonAvant = false;                                       // le son tournait-il avant le geste en cours ?
 for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => { sonAvant = AU.ctx?.state === 'running'; }, true);
 for (const n of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(n, () => { if (AU.ctx?.state !== 'running' && G.state !== 'pause') AU.init(); }, true);
+
+// ---------- Installation sur l'écran d'accueil ----------
+const enLigne = location.protocol.startsWith('http'), installe = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+let invite = null;
+const majInstaller = () => { $('b-installer').hidden = !enLigne || installe(); };
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); invite = e; majInstaller(); });
+addEventListener('appinstalled', () => { invite = null; $('b-installer').hidden = true; toast('Doudou est installé', 'mission'); });
+$('b-installer').onclick = async () => {
+  if (invite) { const i = invite; invite = null; i.prompt(); const c = await i.userChoice; if (c.outcome === 'accepted') $('b-installer').hidden = true; return; }
+  // Pas d'installation directe (iPhone, Firefox...) : on montre le chemin
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  hint(ios ? 'Touche Partager, puis « Sur l\'écran d\'accueil »' : 'Ouvre le menu du navigateur, puis « Installer » ou « Ajouter à l\'écran d\'accueil »', 7000);
+};
+majInstaller();
+if (enLigne && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { /* le jeu marche sans */ });
 
 // ---------- Démarrage ----------
 (async () => {
