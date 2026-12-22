@@ -4328,8 +4328,9 @@ function shiftLast(k, x, y, z, verts = 6) {
 // =====================================================================
 const COATS = {
   boxer: { nom: 'Doudou', prix: 0, a: '#a9672f', b: '#fffaf2', c: '#2b1a14', yeux: '#7a4218', boxer: true },
-  caramel: { nom: 'Caramel', prix: 0, a: '#d8893c', b: '#fff0d6', c: '#8f4f22' },
-  sable: { nom: 'Sable', prix: 250, a: '#f0c878', b: '#fff8e8', c: '#d19a48' },
+  // Les identifiants « caramel » et « sable » sont gardés pour ne pas perdre les achats déjà faits
+  caramel: { nom: 'Ina', prix: 0, a: '#d8722a', b: '#fffaf0', c: '#b9561c', yeux: '#a8641f', race: 'epagneul' },
+  sable: { nom: 'Boulie', prix: 250, a: '#ffffff', b: '#ffffff', c: '#e6dfea', race: 'bichon' },
   shiba: { nom: 'Shiba', prix: 400, a: '#e8743a', b: '#fff6ea', c: '#c4552a' },
   choco: { nom: 'Choco', prix: 400, a: '#7a4a30', b: '#c99468', c: '#4f2d1e' },
   noiraud: { nom: 'Noiraud', prix: 600, a: '#2e2b3a', b: '#d98a48', c: '#1d1a28' },
@@ -4363,10 +4364,21 @@ const limb = (r, l) => _gc[`l${r},${l}`] ||= (() => {
   g.computeVertexNormals(); return g;
 })();
 
+// Boule de poils bouclés : sphère couverte de petites touffes rondes (bichon)
+const TOUFFE = .13;
+const houppe = (n, w, h) => _gc[`h${n}`] ||= (() => {
+  const g = new THREE.SphereGeometry(1, w, h), a = g.attributes.position, P = [], R = 2.15 / Math.sqrt(n);
+  for (let i = 0; i < n; i++) { const y = 1 - 2 * (i + .5) / n, r = Math.sqrt(1 - y * y), t = i * 2.39996; P.push([Math.cos(t) * r, y, Math.sin(t) * r]); }
+  for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i), z = a.getZ(i); let m = 9; for (const p of P) m = Math.min(m, Math.hypot(x - p[0], y - p[1], z - p[2])); const k = 1 + TOUFFE * Math.sqrt(Math.max(0, 1 - (m / R) ** 2)); a.setXYZ(i, x * k, y * k, z * k); }
+  g.computeVertexNormals(); return g;
+})();
+// Pose une houppe blanche, plus sombre dans les creux entre les boucles
+const poils = (k, p, s, n = 26, w = 30, h = 22) => k.add(houppe(n, w, h), (x, y, z) => mixc('#dad1e0', '#ffffff', smooth((Math.hypot((x - p[0]) / s[0], (y - p[1]) / s[1], (z - p[2]) / s[2]) - 1) / TOUFFE * 1.25)), { p, s });
+
 // ---------- Doudou ----------
 // Torse d'une seule pièce : poitrail large, taille fine, croupe ronde
-function torso(boxer) {
-  const g = new THREE.SphereGeometry(1, boxer ? 56 : 30, boxer ? 84 : 30); g.rotateX(Math.PI / 2); const a = g.attributes.position;
+function torso(boxer, fin = boxer) {
+  const g = new THREE.SphereGeometry(1, fin ? 56 : 30, fin ? 84 : 30); g.rotateX(Math.PI / 2); const a = g.attributes.position;
   for (let i = 0; i < a.count; i++) {
     const x = a.getX(i), y = a.getY(i), z = a.getZ(i), r = Math.hypot(x, y) || 1, e = Math.pow(Math.max(0, 1 - Math.abs(z) ** 3.2), .5);
     const w = boxer ? .285 + .095 * Math.exp(-((z + .5) ** 2) * 6) + .045 * Math.exp(-((z - .62) ** 2) * 9) - (y < 0 ? .05 * Math.exp(-((z - .3) ** 2) * 9) : 0) : .3 + .055 * Math.exp(-((z + .5) ** 2) * 7) + .035 * Math.exp(-((z - .6) ** 2) * 8);
@@ -4382,9 +4394,19 @@ function makeDog(coatId = 'boxer', hatId = 'rien') {
     const k = new Kit(); fn(k); if (k.P.length) g.add(k.mesh(MAT, .5)); return g;
   };
   const spots = [[.2, .25, -.2, .13], [-.22, .2, .1, .15], [.05, .32, .35, .13], [.25, .05, .4, .12], [-.27, .02, .5, .1], [-.15, .3, -.35, .1], [.3, -.02, .05, .1]];
+  const E = S.race === 'epagneul', F = S.race === 'bichon';
+  // Épagneul breton : grandes taches orange à bord irrégulier sur fond blanc, et mouchetures
+  const TACHES = [[.05, .26, .42, .3], [.3, .16, -.06, .19], [.32, .04, .1, .15], [-.3, .12, .02, .2], [-.3, -.02, -.12, .13], [-.12, .32, -.2, .17]];
+  const pie = (x, y, z) => {
+    const f = Math.sin(x * 23 + z * 11) * .018 + Math.sin(y * 27 - z * 19) * .016; let m = 0;
+    for (const [a, b, c, r] of TACHES) m = Math.max(m, smooth((r + f - Math.hypot(x - a, y - b, z - c)) / .03));
+    return B.clone().lerp(A, Math.max(m, mouche(x, y, z) * .7));
+  };
+  const mouche = (x, y, z) => smooth((Math.sin(x * 61 + y * 23 + Math.sin(z * 19) * 2) * Math.sin(y * 57 - z * 27 + Math.sin(x * 23) * 2) * Math.sin(z * 53 + x * 31 + Math.sin(y * 17) * 2) - .74) / .1);
   const X = !!S.boxer, N = col('#241816'), rob = (x, y, z) => A.clone().lerp(D, bringe(x, y, z) * .78);
   const coat = (x, y, z) => {
     if (X) return rob(x, y, z).lerp(B, Math.max(smooth((-z - .5 - Math.max(0, y) * .75 - Math.abs(x) * .3) / .05), smooth((-y - .2) / .05) * smooth((.02 - z) / .1)));
+    if (E) return pie(x, y, z);
     if (S.taches) { for (const [a, b, c, r] of spots) if (Math.hypot(x - a, y - b, z - c) < r) return D; return A; }
     const m = smooth((-y - .06 + Math.abs(z + .4) * -.05) / .1);        // ventre clair
     const t = smooth((y - .2) / .12) * smooth((.42 - Math.abs(z - .1)) / .2); // selle foncée
@@ -4393,11 +4415,35 @@ function makeDog(coatId = 'boxer', hatId = 'rien') {
   const O = { glow: gl };
   // Corps : torse, dos et croupe
   part(body, 0, 0, 0, (k) => {
-    k.add(X ? _gc.torseB ||= torso(true) : _gc.torse ||= torso(), coat, O);
+    if (F) { poils(k, [0, .02, .06], [.335, .325, .55], 110, 60, 46); poils(k, [0, .1, -.4], [.215, .3, .2], 40, 34, 26); return; }
+    if (E) { // Franges du poitrail et du ventre
+      for (let i = 0; i < 9; i++) k.ball(.08, B, 0, -.265 + i * .006, -.36 + i * .075, { s: [.4, .95, 1.05], r: [.6, 0, 0] });
+      for (let i = 0; i < 3; i++) k.ball(.15 - i * .025, B, 0, -.03 - i * .085, -.5 + i * .015, { s: [1.05, 1.1, .75], r: [-.3, 0, 0] });
+    }
+    k.add(E ? _gc.torseE ||= torso(false, true) : X ? _gc.torseB ||= torso(true) : _gc.torse ||= torso(), coat, O);
     k.ball(.17, B, 0, -.02, -.5, { s: X ? [1.25, 1.35, .8] : [1.1, 1.3, .7] });
   });
   // Tête
   const head = part(body, 0, .3, -.42, (k) => {
+    if (F) { // Bichon : grosse boule de poils, deux billes noires et une truffe
+      poils(k, [0, .34, -.16], [.385, .37, .36], 90, 56, 44); poils(k, [0, .2, -.55], [.185, .135, .15], 24, 28, 20);
+      k.ball(.07, '#17131c', 0, .285, -.7, { s: [1.2, .9, .8] }).ball(.02, '#ffffff', -.028, .32, -.75).ball(.05, '#5c2330', 0, .1, -.63, { s: [1.3, .6, .8] });
+      for (const q of [-1, 1]) k.ball(.068, '#17131c', q * .15, .39, -.525, { s: [.95, 1.08, .6] }).ball(.022, '#ffffff', q * .15 + .022, .422, -.565);
+      return;
+    }
+    if (E) { // Épagneul : joues orange, large liste blanche, museau blanc moucheté, truffe brune
+      k.add(limb(.195, .22), pie, { p: [0, .02, -.02], r: [.5, 0, 0] });
+      k.add(new THREE.SphereGeometry(1, 52, 44), (x, y, z) => A.clone().lerp(B, smooth((.06 + Math.max(0, .36 - y) * .75 + Math.sin(y * 30) * .006 - Math.abs(x)) / .025) * smooth((-z - .16) / .08)), { p: [0, .32, -.18], s: [.35, .335, .335] });
+      const mus = (x, y, z) => B.clone().lerp(A, mouche(x * 1.3, y * 1.3, z * 1.3) * .8);
+      k.add(new THREE.SphereGeometry(1, 48, 40), mus, { p: [0, .215, -.53], s: [.17, .135, .25] });
+      for (const q of [-1, 1]) k.add(new THREE.SphereGeometry(1, 34, 28), mus, { p: [q * .075, .175, -.62], s: [.105, .1, .125] });
+      k.ball(.07, '#7a3f30', 0, .3, -.755, { s: [1.2, .9, .85] }).ball(.018, '#ffffff', -.028, .332, -.8).ball(.085, '#5c2330', 0, .1, -.6, { s: [.95, .5, 1] });
+      for (const q of [-1, 1]) {
+        k.ball(.075, '#ffffff', q * .165, .385, -.452, { s: [.85, 1.02, .6] }).ball(.058, S.yeux, q * .165, .385, -.476, { s: [.88, 1.08, .6] }).ball(.034, '#1c1210', q * .165, .385, -.503, { s: [1, 1.15, .5] }).ball(.02, '#ffffff', q * .165 + .022, .415, -.512);
+        k.ball(.06, D, q * .165, .49, -.41, { s: [1.15, .4, .55], r: [0, 0, q * -.1] });
+      }
+      return;
+    }
     if (X) { // Boxer : crâne carré, museau court et large, babines, masque noir et liste blanche
       k.add(limb(.215, .2), (x, y, z) => z < -.13 ? B : rob(x, y, z + y), { p: [0, .02, -.02], r: [.5, 0, 0] });
       k.add(new THREE.SphereGeometry(1, 56, 48), (x, y, z) => {
@@ -4435,8 +4481,14 @@ function makeDog(coatId = 'boxer', hatId = 'rien') {
       k.ball(.06, B, q * .16, .51, -.4, { s: [1.1, .5, .6] });
     }
   });
-  const tongue = part(head, X ? .03 : 0, X ? .12 : .1, X ? -.6 : -.6, (k) => k.rbox(.12, .035, .22, .015, '#ff7f96', 0, 0, -.06));
-  const ears = [-1, 1].map((q) => part(head, q * .27, X ? .58 : .54, -.1, (k) => {
+  const tongue = part(head, X ? .03 : 0, X ? .12 : .1, E ? -.68 : F ? -.64 : -.6, (k) => k.rbox(.12, .035, .22, .015, '#ff7f96', 0, 0, -.06));
+  const ears = [-1, 1].map((q) => part(head, q * (F ? .31 : .27), X || F ? .58 : .54, -.1, (k) => {
+    if (F) { poils(k, [q * .06, -.17, -.01], [.12, .22, .16], 24, 28, 20); return; }
+    if (E) { // Oreilles frangées et ondulées
+      k.ball(.19, A, q * .05, -.13, 0, { s: [.34, 1.1, .9], r: [0, 0, q * .15] });
+      for (let i = 0; i < 5; i++) k.ball(.075, i % 2 ? D : A, q * (.085 + (i % 2) * .012), -.3 - (i === 2 ? .035 : 0) + Math.abs(i - 2) * .02, (i - 2) * .062, { s: [.45, 1.5, .62], r: [(i - 2) * -.16, 0, q * .2] });
+      return;
+    }
     if (X) { k.ball(.17, N, q * .05, -.09, -.04, { s: [.34, .95, .85], r: [.25, 0, q * .3] }).ball(.09, N, q * .085, -.21, -.09, { s: [.34, .95, .75], r: [.35, 0, q * .2] }); return; }
     k.ball(.2, S.taches ? D : D, q * .06, -.17, 0, { s: [.36, 1.2, .8], r: [0, 0, q * .12] }).ball(.15, '#f0a08a', q * .015, -.18, -.02, { s: [.34, 1.05, .7], r: [0, 0, q * .12] });
   }));
@@ -4445,15 +4497,20 @@ function makeDog(coatId = 'boxer', hatId = 'rien') {
     k.add(torGeo(.235, .05), hatId === 'noeud' ? '#7a5ce0' : '#e8343f', { r: [Math.PI / 2 - .45, 0, 0] });
     k.cyl(.085, .085, .03, '#ffd23f', 0, -.16, -.24, { r: [Math.PI / 2 + .3, 0, 0], seg: 16 });
   });
+  const cou = F ? 1.16 : 1; collar.scale.set(cou, cou, cou);   // tour de cou plus large sur le bichon
   // Pattes : cuisse + tibia articulés
   const leg = (x, z, back) => {
     const up = part(body, x, back ? -.08 : -.1, z, (k) => {
       if (X) { const f = (a, b, c) => rob(a, b, b * .8 + c * .4 + z); if (back) k.add(_gc.cuisse ||= new THREE.SphereGeometry(1, 30, 30), f, { p: [0, -.02, .02], s: [.13, .235, .19] }); k.add(limb(back ? .092 : .102, .2), f, { p: [0, -.14, 0] }); return; }
+      if (F) { poils(k, [0, -.08, .01], back ? [.13, .22, .17] : [.12, .2, .13], 24, 28, 20); return; }
+      if (E) { const f = (a, b, c) => pie(a + x, b - .1, c + z); if (back) k.add(_gc.cuisse ||= new THREE.SphereGeometry(1, 30, 30), f, { p: [0, -.02, .02], s: [.12, .215, .18] }); k.add(limb(.09, .2), f, { p: [0, -.14, 0] }); for (let i = 0; i < 3; i++) k.ball(.06, B, 0, -.12 - i * .075, .1 - i * .008, { s: [.4, 1.2, .8], r: [-.5, 0, 0] }); return; }
       if (back) k.ball(.17, A, 0, -.02, .02, { s: [.72, 1.25, 1.05], ...O });
       k.add(capGeo(.092, .2), S.taches ? A : A, { p: [0, -.14, 0], ...O });
     });
     const lo = part(up, 0, -.3, 0, (k) => {
       if (X) { k.add(limb(.077, .18), (a, b, c) => rob(a, b, b * .8 + c * .4 + z).lerp(B, smooth((-b - (back ? .13 : .07)) / .03)), { p: [0, -.1, 0] }).ball(.105, B, 0, -.26, -.035, { s: [1, .68, 1.3] }); return; }
+      if (F) { poils(k, [0, -.1, 0], [.1, .17, .105], 24, 28, 20); poils(k, [0, -.245, -.03], [.105, .075, .125], 24, 28, 20); return; }
+      if (E) { k.add(limb(.073, .18), (a, b, c) => B.clone().lerp(A, mouche(a * 1.2 + x, b * 1.2, c * 1.2 + z) * .8), { p: [0, -.1, 0] }).ball(.1, B, 0, -.26, -.035, { s: [1, .68, 1.3] }); for (let i = 0; i < 2; i++) k.ball(.05, B, 0, -.04 - i * .08, .075, { s: [.4, 1.3, .8], r: [-.4, 0, 0] }); return; }
       k.add(capGeo(.075, .18), S.taches ? A : mixc(S.a, S.b, .25), { p: [0, -.1, 0], ...O }).ball(.1, B, 0, -.26, -.035, { s: [1, .68, 1.3] });
     });
     return { up, lo };
@@ -4463,7 +4520,8 @@ function makeDog(coatId = 'boxer', hatId = 'rien') {
   const tail = []; let par = body, tz = .62, ty = .16;
   for (let i = 0; i < 5; i++) {
     const r = [.085, .1, .11, .1, .075][i];
-    const g = part(par, 0, i ? .145 : ty, i ? 0 : tz, (k) => X ? k.add(limb([.066, .06, .053, .045, .036][i], .13), (a, b, c) => i === 4 && b > .09 ? B : rob(a, b * .5, b * .9 + i * .13), { p: [0, .06, 0] }) : k.ball(r, i > 2 ? B : A, 0, .06, 0, { s: [1, 1.25, 1], ...O }));
+    const g = part(par, 0, i ? .145 : ty, i ? 0 : tz, (k) => F ? poils(k, [0, .06, 0], [[.1, .12, .1], [.14, .13, .14], [.165, .14, .165], [.155, .13, .155], [.12, .11, .12]][i], 24, 28, 20)
+      : E ? (i < 2 && k.ball(i ? .062 : .08, i ? B : A, 0, .05, 0, { s: [1, 1.35, 1] }).ball(.06, B, 0, .03, .06, { s: [.45, 1.3, .9], r: [-.5, 0, 0] })) : X ? k.add(limb([.066, .06, .053, .045, .036][i], .13), (a, b, c) => i === 4 && b > .09 ? B : rob(a, b * .5, b * .9 + i * .13), { p: [0, .06, 0] }) : k.ball(r, i > 2 ? B : A, 0, .06, 0, { s: [1, 1.25, 1], ...O }));
     g.rotation.x = i ? -.28 : .75; tail.push(g); par = g;
   }
   // Accessoires
@@ -4471,15 +4529,15 @@ function makeDog(coatId = 'boxer', hatId = 'rien') {
     k.add(torGeo(.25, .075), '#2f9ae0', { r: [Math.PI / 2 - .45, 0, 0] });
     k.add(_gc.band ||= new THREE.ConeGeometry(.26, .4, 3), '#2f9ae0', { p: [0, .2, .2], r: [2.1, 0, 0], s: [1.1, 1, .3] });
     for (const [a, b, c] of [[-.08, .28, .15], [.08, .28, .15], [0, .2, .3]]) k.ball(.028, '#ffffff', a, b, c);
-  });
-  const H = (fn) => part(head, 0, .63, -.16, fn);
+  }).scale.setScalar(cou);
+  const H = (fn) => part(head, 0, F ? .725 : .63, -.16, fn);
   if (hatId === 'noeud') H((k) => { for (const q of [-1, 1]) k.add(CONE, '#ff5f9e', { p: [q * .15, .06, 0], r: [0, 0, q * Math.PI / 2], s: [.15, .24, .09] }); k.ball(.07, '#ff8fbe', 0, .06, 0); });
   if (hatId === 'noel') H((k) => {
     k.add(torGeo(.24, .075), '#ffffff', { p: [0, 0, 0], r: [Math.PI / 2, 0, 0] });
     for (const [x, y, z, r] of [[0, .08, 0, .24], [0, .2, .03, .2], [.02, .3, .08, .16], [.04, .36, .16, .12], [.06, .36, .25, .085]]) k.ball(r, '#e0303c', x, y, z);
     k.ball(.09, '#ffffff', .08, .31, .34);
   });
-  if (hatId === 'lunettes') part(head, 0, .39, -.5, (k) => { for (const q of [-1, 1]) k.rbox(.24, .17, .06, .03, '#17142b', q * .15, 0, 0).box(.08, .025, .01, '#8fe0ff', q * .15 - .03, .04, -.032, { r: [0, 0, .5] }).box(.03, .03, .34, '#ff4f7a', q * .3, .02, .17, { r: [0, q * .2, 0] }); k.box(.1, .035, .05, '#ff4f7a', 0, .03, 0); });
+  if (hatId === 'lunettes') part(head, 0, F ? .4 : .39, F ? -.58 : -.5, (k) => { for (const q of [-1, 1]) k.rbox(.24, .17, .06, .03, '#17142b', q * .15, 0, 0).box(.08, .025, .01, '#8fe0ff', q * .15 - .03, .04, -.032, { r: [0, 0, .5] }).box(.03, .03, .34, '#ff4f7a', q * .3, .02, .17, { r: [0, q * .2, 0] }); k.box(.1, .035, .05, '#ff4f7a', 0, .03, 0); });
   if (hatId === 'fete') H((k) => { k.add(_gc.fete ||= new THREE.ConeGeometry(.19, .5, 20, 5), (x, y) => Math.floor(y * 10) % 2 ? col('#ffd23f') : col('#7a5ce0'), { p: [0, .2, 0] }).ball(.075, '#ff5f9e', 0, .46, 0); });
   if (hatId === 'pirate') H((k) => {
     k.ball(.27, '#241f38', 0, .02, 0, { s: [1, .8, 1] });
@@ -4489,15 +4547,16 @@ function makeDog(coatId = 'boxer', hatId = 'rien') {
   if (hatId === 'casquette') H((k) => { k.add(new THREE.SphereGeometry(1, 22, 12, 0, TAU, 0, Math.PI / 2), '#2f8fe0', { p: [0, -.03, 0], s: [.3, .25, .3] }).ball(.035, '#ffffff', 0, .22, 0).cyl(.24, .24, .035, '#e8343f', 0, 0, -.22, { seg: 22, s: [1, 1, 1.15] }).ball(.09, '#ffffff', 0, .08, -.265, { s: [1, 1, .4] }); });
   if (hatId === 'bouee') part(body, 0, .02, .1, (k) => { k.add(torGeo(.43, .13, TAU, 32), (x, y) => Math.floor((Math.atan2(y, x) / TAU + 1) * 8) % 2 ? col('#ffffff') : col('#ff6a3a')); });
   if (hatId === 'feuilles') H((k) => { for (let i = 0; i < 13; i++) { const a = i / 13 * TAU; k.add(CONE, ['#e8622c', '#f7b844', '#c93f34'][i % 3], { p: [Math.cos(a) * .25, .05 + (i % 2) * .05, Math.sin(a) * .25], r: [Math.sin(a) * .5, -a, -Math.cos(a) * .5], s: [.045, .24, .1], flat: true }); if (i % 3 === 0) k.ball(.04, '#e8343f', Math.cos(a) * .27, .02, Math.sin(a) * .27); } });
-  if (hatId === 'casque') part(head, 0, .32, -.14, (k) => { k.add(torGeo(.4, .04, Math.PI), '#2a2654'); for (const q of [-1, 1]) k.cyl(.15, .15, .1, '#2a2654', q * .39, 0, 0, { r: [0, 0, Math.PI / 2], seg: 18 }).cyl(.1, .1, .12, '#35e0ff', q * .4, 0, 0, { r: [0, 0, Math.PI / 2], seg: 18, glow: 2.5 }); });
-  if (hatId === 'echarpe') part(body, 0, .2, -.42, (k) => { const c = (x, y, z) => Math.floor((z + y + 3) * 9) % 2 ? col('#ffffff') : col('#e8343f'); k.add(torGeo(.255, .09), '#e8343f', { r: [Math.PI / 2 - .45, 0, 0] }).rbox(.17, .05, .62, .02, c, .16, .16, .42, { r: [.12, .2, 0] }).rbox(.17, .05, .5, .02, c, -.02, .19, .36, { r: [.2, -.15, 0] }); });
+  if (hatId === 'casque') part(head, 0, .32, -.14, (k) => { k.add(torGeo(.4, .04, Math.PI), '#2a2654'); for (const q of [-1, 1]) k.cyl(.15, .15, .1, '#2a2654', q * .39, 0, 0, { r: [0, 0, Math.PI / 2], seg: 18 }).cyl(.1, .1, .12, '#35e0ff', q * .4, 0, 0, { r: [0, 0, Math.PI / 2], seg: 18, glow: 2.5 }); }).scale.setScalar(F ? 1.14 : 1);
+  if (hatId === 'echarpe') part(body, 0, .2, -.42, (k) => { const c = (x, y, z) => Math.floor((z + y + 3) * 9) % 2 ? col('#ffffff') : col('#e8343f'); k.add(torGeo(.255, .09), '#e8343f', { r: [Math.PI / 2 - .45, 0, 0] }).rbox(.17, .05, .62, .02, c, .16, .16, .42, { r: [.12, .2, 0] }).rbox(.17, .05, .5, .02, c, -.02, .19, .36, { r: [.2, -.15, 0] }); }).scale.setScalar(cou);
   if (hatId === 'couronne') H((k) => { k.add(cylGeoOpen(.22, .19, .15), '#ffc21f', { p: [0, .05, 0], glow: 2.5 }); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; k.add(CONE, '#ffc21f', { p: [Math.cos(a) * .2, .19, Math.sin(a) * .2], s: [.06, .16, .06], glow: 2.5 }).ball(.032, i % 2 ? '#ff4f7a' : '#35c8ff', Math.cos(a) * .215, .05, Math.sin(a) * .215, { glow: 2.5 }); } });
   // Cape du mode Super Doudou
   const cape = new THREE.Group(); cape.position.set(0, .3, -.32); body.add(cape); cape.visible = false;
   const cg = new Kit().strip(-.3, .3, -1.5, 6, 10, (x, z) => mixc('#ff2f4a', '#ff7a3a', z / 1.5)).geo();
   const capeM = new THREE.Mesh(cg, MAT2); capeM.castShadow = true; cape.add(capeM);
   const capeP = cg.attributes.position.array.slice();
-  return { root, body, head, ears, legs, tail, tongue, collar, cape, capeM, capeP, ph: 0, blink: 0 };
+  if (F) { root.scale.setScalar(.9); cape.position.y = .36; }
+  return { courbe: F ? -.62 : -.28, root, body, head, ears, legs, tail, tongue, collar, cape, capeM, capeP, ph: 0, blink: 0 };
 }
 const cylGeoOpen = (a, b, h) => _gc[`o${a}`] ||= new THREE.CylinderGeometry(a, b, h, 20, 1);
 
@@ -4505,7 +4564,7 @@ const cylGeoOpen = (a, b, h) => _gc[`o${a}`] ||= new THREE.CylinderGeometry(a, b
 function poseDog(d, st, t, dt, spd = 15, vy = 0, fatigue = 0) {
   const k = 1 - Math.exp(-(st === 'run' ? 30 : 14) * dt), L = (o, p, v) => { o[p] = lerp(o[p], v, k); };
   const wag = Math.sin(t * (st === 'idle' ? 13 : 9)) * (st === 'idle' ? .28 : .16);
-  d.tail.forEach((s, i) => { s.rotation.z = wag * (.6 + i * .25); L(s.rotation, 'x', i ? (st === 'run' || st === 'idle' ? -.28 : .02) : (st === 'fly' || st === 'jump' ? 1.35 : .75)); });
+  d.tail.forEach((s, i) => { s.rotation.z = wag * (.6 + i * .25); L(s.rotation, 'x', i ? (st === 'run' || st === 'idle' ? d.courbe : .02) : (st === 'fly' || st === 'jump' ? 1.35 : .75)); });
   let bodyY = .74, pitch = 0, headX = 0, ear = 0;
   if (st === 'run') {
     d.ph += dt * TAU * (2.1 + spd * .055); const p = d.ph;
@@ -5252,7 +5311,7 @@ function releve(dt) { // 10 relevés par seconde
 function montreFantome(dt, t) {
   const on = G.defi && fantome && fantome.j === G.jour && G.state === 'run', r = fantome?.r, i = Math.floor(G.t * 10);
   if (!on || (i + 1) * 4 + 3 >= r.length) { if (ghost) ghost.root.visible = false; return; }
-  if (!ghost) { ghost = makeDog('caramel', 'rien'); ghost.root.traverse((o) => { if (o.isMesh) { o.material = ghostMat; o.castShadow = false; } }); scene.add(ghost.root); }
+  if (!ghost) { ghost = makeDog('boxer', 'rien'); ghost.root.traverse((o) => { if (o.isMesh) { o.material = ghostMat; o.castShadow = false; } }); scene.add(ghost.root); }
   const f = G.t * 10 - i, a = i * 4, v = (n) => lerp(r[a + n], r[a + 4 + n], f), z = G.D - v(0) / 10;
   ghost.root.visible = z > -70 && z < 5; ghost.root.position.set(v(1) / 100, v(2) / 100, z); poseDog(ghost, POSES[r[a + 3]], t, dt, G.speed, 0);
 }
