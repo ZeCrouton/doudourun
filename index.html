@@ -4377,23 +4377,23 @@ const COATS = {
   boxer: { nom: 'Doudou', voix: ['doudou', 1], prix: 0, a: '#a9672f', b: '#fffaf2', c: '#2b1a14', yeux: '#7a4218', boxer: true },
   // Les identifiants « caramel », « sable », « shiba » et « choco » sont gardés pour ne pas perdre les achats déjà faits
   caramel: { nom: 'Ina', voix: ['epagneul', 1], prix: 0, a: '#d8722a', b: '#fffaf0', c: '#b9561c', yeux: '#a8641f', race: 'epagneul' },
-  sable: { nom: 'Boulie', voix: ['petit', 1.08], prix: 250, a: '#ffffff', b: '#ffffff', c: '#e6dfea', race: 'bichon' },
-  shiba: { nom: 'Vicky', voix: ['grave', 1.09], prix: 400, a: '#dc9a52', b: '#fffaf2', c: '#a8642c', yeux: '#6b3a16', boxer: true, uni: true },   // boxer fauve
-  choco: { nom: 'Coucouille', voix: ['teckel', 1], prix: 400, a: '#2b2531', b: '#bf6c2e', c: '#1d1822', yeux: '#7a4218', race: 'teckel' },
-  noiraud: { nom: 'Noiraud', voix: ['grave', .92], prix: 600, a: '#2e2b3a', b: '#d98a48', c: '#1d1a28' },
-  husky: { nom: 'Husky', voix: ['epagneul', .85], prix: 900, a: '#66748f', b: '#ffffff', c: '#3f4a63', yeux: '#4fb8ff' },
-  dalma: { nom: 'Dalmatien', voix: ['epagneul', .93], prix: 1200, a: '#fbf9f6', b: '#ffffff', c: '#2a2733', taches: true },
-  cosmos: { nom: 'Cosmos', voix: ['petit', .8], prix: 3000, a: '#5a3fd0', b: '#8ff0ff', c: '#31207f', glow: 2.5, yeux: '#fff27a' },
+  sable: { nom: 'Boulie', voix: ['petit', 1.08], prix: 1000, a: '#ffffff', b: '#ffffff', c: '#e6dfea', race: 'bichon' },
+  shiba: { nom: 'Vicky', voix: ['grave', 1.09], prix: 1800, a: '#dc9a52', b: '#fffaf2', c: '#a8642c', yeux: '#6b3a16', boxer: true, uni: true },   // boxer fauve
+  choco: { nom: 'Coucouille', voix: ['teckel', 1], prix: 2500, a: '#2b2531', b: '#bf6c2e', c: '#1d1822', yeux: '#7a4218', race: 'teckel' },
+  noiraud: { nom: 'Noiraud', voix: ['grave', .92], prix: 4000, a: '#2e2b3a', b: '#d98a48', c: '#1d1a28' },
+  husky: { nom: 'Husky', voix: ['epagneul', .85], prix: 6000, a: '#66748f', b: '#ffffff', c: '#3f4a63', yeux: '#4fb8ff' },
+  dalma: { nom: 'Dalmatien', voix: ['epagneul', .93], prix: 9000, a: '#fbf9f6', b: '#ffffff', c: '#2a2733', taches: true },
+  cosmos: { nom: 'Cosmos', voix: ['petit', .8], prix: 25000, a: '#5a3fd0', b: '#8ff0ff', c: '#31207f', glow: 2.5, yeux: '#fff27a' },
 };
 const HATS = {
   rien: { nom: 'Aucun', prix: 0 },
-  bandana: { nom: 'Bandana', prix: 150 },
-  noeud: { nom: 'Nœud', prix: 300 },
-  noel: { nom: 'Bonnet de Noël', prix: 500 },
-  lunettes: { nom: 'Lunettes', prix: 700 },
-  fete: { nom: 'Chapeau de fête', prix: 900 },
-  pirate: { nom: 'Pirate', prix: 1500 },
-  couronne: { nom: 'Couronne', prix: 4000 },
+  bandana: { nom: 'Bandana', prix: 600 },
+  noeud: { nom: 'Nœud', prix: 1200 },
+  noel: { nom: 'Bonnet de Noël', prix: 2000 },
+  lunettes: { nom: 'Lunettes', prix: 3500 },
+  fete: { nom: 'Chapeau de fête', prix: 5000 },
+  pirate: { nom: 'Pirate', prix: 9000 },
+  couronne: { nom: 'Couronne', prix: 30000 },
   // Tenues offertes en complétant l'album
   casquette: { nom: 'Casquette', album: 0 }, bouee: { nom: 'Bouée', album: 1 }, feuilles: { nom: 'Couronne d\'automne', album: 2 }, casque: { nom: 'Casque audio', album: 3 }, echarpe: { nom: 'Écharpe', album: 4 },
 };
@@ -5681,6 +5681,7 @@ function play(defi = false) {
 }
 function pause() { if (G.state !== 'run') return; G.state = 'pause'; finDefi(); $('p-mis').innerHTML = missionsHTML(); show('pause', true); AU.ctx?.suspend(); persist(); }
 function resume() { show('pause', false); G.state = 'run'; AU.ctx?.resume(); last = performance.now(); document.activeElement?.blur?.(); }
+const prixBonus = (n) => 400 * 2 ** n;                     // 400, 800, 1 600, 3 200, 6 400 os
 const reviveCost = () => 100 * 2 ** G.revives;
 function gameOver() {
   G.state = 'over'; const s = Math.floor(G.score), rec = noteRecord(s, false); SAVE.os += G.os - (G.banked || 0); G.banked = G.os;
@@ -5715,7 +5716,7 @@ function shop() {
   $('s-os').textContent = fmt(SAVE.os); for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-selected', b.dataset.tab === tab);
   const box = $('s-liste'); box.className = 'defile ' + (tab === 'up' ? 'ups' : 'grille');
   if (tab === 'up') {
-    box.innerHTML = Object.entries(POWER).map(([k, p]) => { const n = SAVE.up[k], c = 150 * 2 ** n; return `<div class="up"><span class="pic" style="background:${p.c}">${ICON[k]}</span><div><b>${p.nom}</b><small>${p.txt}${p.d ? `, ${duree(k).toFixed(0)} s` : ''}</small><em>${[0, 1, 2, 3, 4].map((i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</em></div>${n < 5 ? `<button class="prix" data-up="${k}" ${SAVE.os < c ? 'disabled' : ''}>${ICON.os}${fmt(c)}</button>` : '<span class="max">Au max</span>'}</div>`; }).join('');
+    box.innerHTML = Object.entries(POWER).map(([k, p]) => { const n = SAVE.up[k], c = prixBonus(n); return `<div class="up"><span class="pic" style="background:${p.c}">${ICON[k]}</span><div><b>${p.nom}</b><small>${p.txt}${p.d ? `, ${duree(k).toFixed(0)} s` : ''}</small><em>${[0, 1, 2, 3, 4].map((i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</em></div>${n < 5 ? `<button class="prix" data-up="${k}" ${SAVE.os < c ? 'disabled' : ''}>${ICON.os}${fmt(c)}</button>` : '<span class="max">Au max</span>'}</div>`; }).join('');
     $('b-achat').hidden = true; return;
   }
   if (tab === 'album') {
@@ -5731,7 +5732,7 @@ function shop() {
 $('s-liste').addEventListener('click', (e) => {
   const c = e.target.closest('[data-id]'), u = e.target.closest('[data-up]');
   if (c) { sel = c.dataset.id; AU.play('pop'); const st = $('s-liste').scrollTop; shop(); $('s-liste').scrollTop = st; }
-  if (u) { const k = u.dataset.up, p = 150 * 2 ** SAVE.up[k]; if (SAVE.os >= p) { SAVE.os -= p; SAVE.up[k]++; persist(); AU.play('achat'); shop(); } }
+  if (u) { const k = u.dataset.up, p = prixBonus(SAVE.up[k]); if (SAVE.os >= p) { SAVE.os -= p; SAVE.up[k]++; persist(); AU.play('achat'); shop(); } }
 });
 $('b-achat').onclick = () => { const L = tab === 'coats' ? COATS : HATS, own = SAVE[tab], cur = tab === 'coats' ? 'coat' : 'hat'; if (!own.includes(sel)) { if (SAVE.os < L[sel].prix) return; SAVE.os -= L[sel].prix; own.push(sel); burst(0, 1.2, -.4, 30, ['#ffd23f', '#ff5a6e', '#4fc0ff'], { v: 5 }); } SAVE[cur] = sel; if (cur === 'coat') for (const k in thumbs) if (k.startsWith('hats')) delete thumbs[k]; persist(); AU.play('achat'); AU.play('ouaf'); shop(); };
 for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => { tab = b.dataset.tab; sel = null; AU.play('pop'); shop(); $('s-liste').scrollTop = 0; };
