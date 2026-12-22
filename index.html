@@ -4897,6 +4897,7 @@ const AU = {
       case 'faim': for (const d of [0, .16]) this.note(330, t + d, .11, 'triangle', .3, null, 260); break;
       case 'plat': [0, .26, .52].forEach((d, i) => this.note([392, 349, 311][i], t + d, .24, 'sawtooth', .13)); this.note(277, t + .78, .9, 'sawtooth', .15, null, 130); break;
       case 'miam': for (const d of [0, .09, .18]) this.noise(t + d, .05, .4, 1500, 3); this.note(523, t + .2, .2, 'triangle', .3, null, 880); break;
+      case 'splat': this.noise(t, .22, .5, 500, .7, 'lowpass', null, 90); this.note(150, t, .2, 'sine', .5, null, 60); this.note(180, t + .1, .32, 'triangle', .22, null, 420); break;
       case 'non': this.note(200, t, .14, 'square', .16, null, 150); break;
     }
   },
@@ -5109,10 +5110,10 @@ function resetRun() {
   Object.assign(G, {
     D: 0, speed: MD().v0, x: 0, y: 0, vy: 0, lane: 1, from: 1, slide: 0, wantSlide: false, jumpBuf: 0, air: false, t: 0,
     score: 0, os: 0, combo: 0, comboT: 0, mult: 1, letters: 0, pw: { aimant: 0, bulle: 0, double: 0 }, sup: 0, inv: 0, stumble: 0,
-    gen: { d: 34, lane: 1, n: 0, busy: [0, 0, 0], letterD: 90, powD: 160, bowlD: 330, pkD: 45, albD: 200, forkW: -1, bossW: -1 }, boss: null, chase: null, chW: -1, chK: 0, barkT: 0, barkA: 0, rec: [], recT: 0, cause: '', en: 100, plat: 0, pannes: 0, faim: false, revives: 0, banked: 0, koZ: 0, shake: 0, koT: 0, hint: 0, leave: null, camK: 0,
+    gen: { d: 34, lane: 1, n: 0, busy: [0, 0, 0], letterD: 90, powD: 160, bowlD: 330, pkD: 45, albD: 200, forkW: -1, bossW: -1 }, boss: null, chase: null, chW: -1, chK: 0, barkT: 0, barkA: 0, rec: [], recT: 0, cause: '', en: 100, plat: 0, pT: 0, pannes: 0, faim: false, revives: 0, banked: 0, koZ: 0, shake: 0, koT: 0, hint: 0, leave: null, camK: 0,
     st: { sauts: 0, glisses: 0, froles: 0, bonus: 0, supers: 0, os: 0, dist: 0, chats: 0 },
   });
-  dog.cape.visible = false; dog.root.rotation.set(0, 0, 0);
+  dog.cape.visible = false; dog.root.rotation.set(0, 0, 0); defroisser();
 }
 
 function addObs(name, kind, lane, d, extra = {}) {
@@ -5262,11 +5263,12 @@ addEventListener('keydown', (e) => {
   if (G.state === 'run') {
     if (k === 'ArrowLeft' || k === 'KeyQ' || k === 'KeyA') move(-1); else if (k === 'ArrowRight' || k === 'KeyD') move(1);
     else if (k === 'ArrowUp' || k === 'Space' || k === 'KeyW' || k === 'KeyZ') { jump(); e.preventDefault(); } else if (k === 'KeyE' || k === 'KeyB' || k === 'Enter') { aboyer(); e.preventDefault(); } else if (k === 'ArrowDown' || k === 'KeyS') { slide(); e.preventDefault(); }
-  } else if ((k === 'Space' || k === 'Enter') && !ui) { if (G.state === 'pause') resume(); else if ((G.state === 'menu' && $('boutique').hidden) || G.state === 'over') play(); }
+  } else if ((k === 'Space' || k === 'Enter') && G.state === 'plat') { passerPlat(); e.preventDefault(); }
+  else if ((k === 'Space' || k === 'Enter') && !ui) { if (G.state === 'pause') resume(); else if ((G.state === 'menu' && $('boutique').hidden) || G.state === 'over') play(); }
 });
 // Le geste est pris en compte dès 24 px, sans attendre que le doigt se lève
 let tp = null; const zone = document.getElementById('jeu');
-zone.addEventListener('pointerdown', (e) => { tp = { x: e.clientX, y: e.clientY, id: e.pointerId, ok: false }; });
+zone.addEventListener('pointerdown', (e) => { passerPlat(); tp = { x: e.clientX, y: e.clientY, id: e.pointerId, ok: false }; });
 addEventListener('pointermove', (e) => {
   if (!tp || e.pointerId !== tp.id || tp.ok) return; const dx = e.clientX - tp.x, dy = e.clientY - tp.y;
   if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
@@ -5320,7 +5322,7 @@ function fatigue(dt) {
   if (G.en <= 0) { // Panne : elle ralentit quelques instants, un os peut encore le sauver
     // (à chaque nouvelle panne, le sursis est plus court et l'os redonne moins)
     if (G.plat <= 0) { G.pannes++; toast('Vite, un os !', 'aie'); AU.play('faim'); }
-    G.plat += dt * (.7 + G.pannes * .3); if (G.plat >= EN.panne) { G.state = 'plat'; G.koT = 2; G.slide = 0; dog.cape.visible = false; toast('Raplapla…', 'monde'); AU.play('plat'); }
+    G.plat += dt * (.7 + G.pannes * .3); if (G.plat >= EN.panne) { G.state = 'plat'; G.koT = RAP.fin; G.pT = .001; G.slide = 0; G.inv = 0; G.chase = null; dog.cape.visible = false; show('hud', false); $('toast').classList.remove('on'); AU.play('plat'); }
   }
 }
 function takeItem(it) {
@@ -5545,7 +5547,8 @@ function updateCam(dt, t) {
   } else {
     const f = G.sup > 0 ? 1 : 0; G.camK = damp(G.camK, 1, 2.6, dt); G.camY = damp(G.camY ?? 0, G.y, G.y > 3 ? 4 : 7, dt);
     G.chK = damp(G.chK, G.chase ? 1 : 0, 2.5, dt); cT.set(G.x * .62, 3.9 + G.camY * .72 + f * .4 + G.chK * 1.5, (port ? 7.4 : 6.6) + G.chK * 2.6); cL.set(G.x * .72, 1.15 + G.camY * .8, -6.5);
-    const k = 1 - Math.exp(-(3 + G.camK * 13) * dt); cam.p.lerp(cT, k); cam.l.lerp(cL, k); fovT = (port ? 68 : 58) + clamp((G.speed - 15) * .55, 0, 12) + f * 6;
+    const rap = G.pT > 0; if (rap) { const c = smooth(G.pT / 1.1) * 2.5, R = port ? 6.1 : 5; cT.set(G.x + Math.sin(c) * R, G.y + lerp(3.6, 1.75, c / 2.5), Math.cos(c) * R); cL.set(G.x, G.y + (port ? .5 : .6), -.4); }
+    const k = 1 - Math.exp(-(rap ? 9 : 3 + G.camK * 13) * dt); cam.p.lerp(cT, k); cam.l.lerp(cL, k); fovT = (port ? 68 : 58) + clamp((G.speed - 15) * .55, 0, 12) + f * 6; if (rap) fovT = 48;
   }
   camera.position.copy(cam.p); if (G.shake > 0) { G.shake -= dt; const s = G.shake * .5; camera.position.x += rnd(-s, s); camera.position.y += rnd(-s, s); }
   camera.fov = damp(camera.fov, fovT, 4, dt); camera.updateProjectionMatrix(); camera.lookAt(cam.l);
@@ -5560,12 +5563,46 @@ function frame(now) {
   // Qualité automatique : on allège si l'appareil peine
   if (G.state === 'run' && raw < .5) { frames++; slow += raw; if (frames === 70) { const a = slow / frames; frames = slow = 0; if (a > .0235 && quality > 0) { quality--; pxr = Math.max(1, pxr * .75); renderer.setPixelRatio(pxr); if (quality === 0) { sun.shadow.mapSize.setScalar(512); sun.shadow.map?.dispose(); sun.shadow.map = null; } resize(); } } }
 }
+// ---------- Raplapla ----------
+// À bout de forces, Doudou titube, s'écrase comme une crêpe, voit tourner des os et hisse le drapeau blanc.
+const RAP = { chute: 1.15, os: 1.7, drapeau: 2.15, fin: 4.3 };
+const rapG = new THREE.Group(), rapOs = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(GEO('os'), MAT); m.scale.setScalar(.62); rapG.add(m); return m; });
+const rapD = new THREE.Group(), rapT = new THREE.Mesh(new THREE.PlaneGeometry(.62, .42, 8, 1), new THREE.MeshBasicMaterial({ color: '#ffffff', side: THREE.DoubleSide }));
+{ const k = new Kit(); k.cyl(.025, .03, 1.25, '#a8703f', 0, .62, 0, { seg: 8 }).ball(.05, '#ffd23f', 0, 1.27, 0); rapD.add(k.mesh(MAT, .2)); rapT.position.set(.33, 1.02, 0); rapT.castShadow = true; rapD.add(rapT); rapG.add(rapD); }
+rapG.visible = false; scene.add(rapG);
+function defroisser() { rapG.visible = false; dog.root.scale.set(1, 1, 1); dog.tongue.scale.set(1, 1, 1); for (const l of dog.legs) l.up.rotation.z = 0; }
+// Avance sans jamais traverser l'obstacle suivant
+function placeDevant(a) { for (const o of obs) if (!o.dead && o.kind !== 'deco' && Math.abs(o.x - G.x) < o.hx + .4 && o.d > G.D && !(o.kind === 'long' && G.y > 1)) a = Math.min(a, Math.max(0, o.d - o.hz - 1.6 - G.D)); return a; }
+function raplapla(dt, t) {
+  const p0 = G.pT, p = G.pT += dt, R = dog.root, passe = (x) => p0 < x && p >= x;
+  // Ce qui se trouve juste devant s'efface pour laisser la place à la caméra
+  for (const o of obs) if (o.kind !== 'deco' && o.d - o.hz - G.D < 9 && o.d + o.hz - G.D > -2 && !(o.kind === 'long' && G.y > 1 && Math.abs(o.x - G.x) < 1)) { o.m.scale.multiplyScalar(Math.exp(-9 * dt)); if (p > .7) { scene.remove(o.m); o.dead = true; } }
+  if (p < RAP.chute) { // Elle titube de plus en plus
+    const k = p / RAP.chute, w = Math.sin(p * 9); R.rotation.set(0, w * .4 * k, Math.sin(p * 9 + .8) * .32 * k); R.position.x += w * .22 * k;
+    const h = smooth((p - RAP.chute + .28) / .14) * (1 - smooth((p - RAP.chute + .12) / .12)); R.position.y += h * .45; return;
+  }
+  if (passe(RAP.chute)) { G.shake = .28; AU.play('splat'); buzz(70); toast('Raplapla…', 'monde'); for (let i = 0; i < 2; i++) burst(G.x, G.y + .1, 0, 16, ['#ffffff', '#efe6d8'], { v: 4.5, s: .15, L: .7, up: .4, g: 3 }); }
+  // La crêpe : écrasée d'un coup, rebond de gelée, puis gros soupirs
+  const q = p - RAP.chute, g = Math.exp(-4.2 * q) * Math.cos(q * 19), s = Math.max(0, Math.sin(q * 2.6 - 1.2)) * smooth(q - .4);
+  const y = .46 - g * .3 + s * .13; R.scale.set(1.34 + g * .3 - s * .05, y, 1.16 + g * .16); R.rotation.set(0, damp(R.rotation.y, -.3, 8, dt), 0);
+  dog.legs.forEach((l, i) => { l.up.rotation.z = damp(l.up.rotation.z, (i % 2 ? 1 : -1) * .85, 14, dt); });
+  if (q > .9) { const z = Math.sin(q * 30) * Math.max(0, Math.sin(q * 3.1)) ** 6; dog.legs[3].up.rotation.x += z * .16; dog.ears[0].rotation.z += z * .35; }
+  dog.tongue.scale.set(1.35, 1, lerp(1, 2.5, smooth(q / .5))); dog.tongue.rotation.x = -.12 + s * .12;
+  // Os qui tournent autour de la tête
+  rapG.visible = true; rapG.position.set(G.x, G.y, 0);
+  const a = smooth((p - RAP.os) / .35); rapOs.forEach((m, i) => { const u = t * 3.4 + i * TAU / 4; m.visible = a > 0; m.scale.setScalar(.42 * a); m.position.set(-.12 + Math.cos(u) * .6, .86 + Math.sin(u * 2) * .06, -.75 + Math.sin(u) * .45); m.rotation.set(0, -u, .6); });
+  // Drapeau blanc
+  if (passe(RAP.drapeau)) AU.play('pop');
+  const d = p - RAP.drapeau, e = d <= 0 ? 0 : 1 - Math.exp(-7 * d) * Math.cos(d * 15); rapD.visible = d > 0; rapD.scale.setScalar(Math.max(.001, e)); rapD.position.set(.1, .1, .6); rapD.rotation.z = -.08 + Math.sin(t * 4.5) * .2;
+  const P = rapT.geometry.attributes.position; for (let i = 0; i < P.count; i++) P.setZ(i, Math.sin(t * 9 - P.getX(i) * 9) * .06 * (P.getX(i) + .31) / .62); P.needsUpdate = true;
+}
+const passerPlat = () => { if (G.state === 'plat' && G.pT > RAP.chute + .5) G.koT = 0; };
 function tick(dt) {
   U.uTime.value += dt; const t = U.uTime.value, D0 = G.D;
   if (G.state === 'run') step(dt);
   if (G.state === 'ko') { G.koT -= dt; G.vy -= 24 * dt; G.y = Math.max(floorAt(G.x, G.D, G.y), G.y + G.vy * dt); G.koZ = damp(G.koZ, 2.3, 4, dt); dog.root.rotation.x = Math.min(TAU, dog.root.rotation.x + 9.4 * dt); if (G.koT <= 0) gameOver(); }
   if (G.state === 'plat') { // À bout de forces : elle s'étale de tout son long
-    G.koT -= dt; G.speed = damp(G.speed, 0, 4, dt); G.D += G.speed * dt * smooth((G.koT - 1.2) / .8); const f = floorAt(G.x, G.D, G.y); G.vy -= 24 * dt; G.y = Math.max(f, G.y + G.vy * dt); if (G.y === f) G.vy = 0; if (G.koT <= 0) gameOver();
+    G.koT -= dt; G.speed = damp(G.speed, 0, 3, dt); G.D += placeDevant(G.speed * dt * clamp(1 - G.pT / RAP.chute, 0, 1)); const f = floorAt(G.x, G.D, G.y); G.vy -= 24 * dt; G.y = Math.max(f, G.y + G.vy * dt); if (G.y === f) G.vy = 0; if (G.koT <= 0) gameOver();
   }
   const adv = G.D - D0; U.uScroll.value = G.D; skyU.off.value = G.D * .00012;
   const run = G.state === 'run';
@@ -5573,8 +5610,8 @@ function tick(dt) {
   updateSegs(); updateAmb(dt); draw(dt); updateMeteo(dt, adv); updateParts(dt, adv);
   cloudP.forEach((c, i) => { c.x += c.v * dt; if (c.x > 120) c.x = -120; clouds.setMatrixAt(i, _m.compose(_p.set(c.x, c.y, c.z), _q.identity(), _s.set(c.s, c.s, c.s))); }); clouds.instanceMatrix.needsUpdate = true;
   // Doudou
-  const st = G.state === 'ko' ? 'ko' : G.state === 'plat' || (G.state === 'over' && G.en <= 0) ? 'plat' : run ? (G.sup > 0 ? 'fly' : G.air ? 'jump' : G.slide > 0 ? 'slide' : 'run') : 'idle'; poseDog(dog, st, t, dt, G.speed, G.vy || 0, run ? clamp((25 - G.en) / 25, 0, 1) : 0);
-  dog.root.position.set(G.x || 0, G.y || 0, G.koZ || 0);
+  const st = G.state === 'ko' ? 'ko' : G.pT > 0 ? (G.pT < RAP.chute ? 'run' : 'plat') : run ? (G.sup > 0 ? 'fly' : G.air ? 'jump' : G.slide > 0 ? 'slide' : 'run') : 'idle'; poseDog(dog, st, t, dt, G.pT > 0 ? 0 : G.speed, G.vy || 0, run ? clamp((25 - G.en) / 25, 0, 1) : G.pT > 0 ? 1 : 0);
+  dog.root.position.set(G.x || 0, G.y || 0, G.koZ || 0); if (G.pT > 0) raplapla(dt, t);
   if (run) { dog.root.rotation.y = damp(dog.root.rotation.y, clamp(-(G.vx || 0) * .032, -.5, .5), 14, dt); dog.root.rotation.z = damp(dog.root.rotation.z, clamp(-(G.vx || 0) * .012, -.2, .2), 14, dt); dog.root.rotation.x = 0; }
   dog.root.visible = !(run && G.inv > 0 && G.sup <= 0 && Math.sin(t * 38) < -.35);
   bubble.visible = run && G.pw.bulle > 0; if (bubble.visible) { bubble.position.set(G.x, G.y + .8, -.1); const s = 1 + Math.sin(t * 5) * .03; bubble.scale.set(s, 1 / s, 1.15 * s); if (G.pw.bulle < 2) bubble.visible = Math.sin(t * 20) > -.2; }
@@ -5640,7 +5677,7 @@ function gameOver() {
 function revive() {
   const c = reviveCost(); if (SAVE.os < c) return; SAVE.os -= c; G.revives++; persist();
   for (const o of obs) if (o.d - o.hz < G.D + 26) { scene.remove(o.m); o.dead = true; } for (const o of obs) if (o.kind === 'median') { scene.remove(o.m); o.dead = true; } obs = obs.filter((o) => !o.dead); G.chase = null; chaseM.visible = false; G.cause = '';
-  Object.assign(G, { state: 'run', y: 0, vy: 0, air: false, slide: 0, inv: 2.5, stumble: 0, combo: 0, mult: 1, speed: 12, jumpBuf: 0, koZ: 0, en: 80, plat: 0, faim: false }); dog.root.rotation.set(0, 0, 0); show('fin', false); show('hud', true); AU.play('ouaf', 1); document.activeElement?.blur?.();
+  Object.assign(G, { state: 'run', y: 0, vy: 0, air: false, slide: 0, inv: 2.5, stumble: 0, combo: 0, mult: 1, speed: 12, jumpBuf: 0, koZ: 0, en: 80, plat: 0, pT: 0, faim: false }); dog.root.rotation.set(0, 0, 0); defroisser(); show('fin', false); show('hud', true); AU.play('ouaf', 1); document.activeElement?.blur?.();
 }
 
 // ---------- La niche (boutique) ----------
