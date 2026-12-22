@@ -4406,7 +4406,9 @@ function makeDog(coatId = 'boxer', hatId = 'rien') {
         return rob(x * .8, y, z * .75 + y * .35).lerp(N, masque).lerp(B, liste);
       }, { p: [0, .32, -.18], s: [.365, .345, .33] });
       k.add(rboxGeo(.4, .25, .27, .1), (x) => N.clone().lerp(B, smooth((.05 - Math.abs(x)) / .02)), { p: [0, .235, -.5] });
-      for (const q of [-1, 1]) k.ball(.135, N, q * .115, .165, -.545, { s: [1, 1.05, .9], r: [0, 0, q * .15] });
+      // Babines : noires en haut, blanches autour de la bouche
+      const babines = (x, y, z) => N.clone().lerp(B, smooth((-z - .5) / .05) * smooth((.22 + Math.sin(x * 38 + y * 20) * .005 - y - Math.max(0, Math.abs(x) - .09) * .9) / .034));
+      for (const q of [-1, 1]) k.add(_gc.babine ||= new THREE.SphereGeometry(1, 72, 56), babines, { p: [q * .115, .165, -.545], s: [.135, .142, .1215], r: [0, 0, q * .15] });
       k.ball(.1, B, 0, .085, -.535, { s: [1.25, .62, .95] }).ball(.09, '#0d0a0d', 0, .325, -.635, { s: [1.3, .85, .8] }).ball(.02, '#ffffff', -.035, .36, -.695);
       k.ball(.05, '#5c2330', 0, .125, -.625, { s: [1.6, .5, .6] });
       for (const q of [-1, 1]) {
@@ -5146,7 +5148,7 @@ function fatigue(dt) {
   if (!SAVE.tuto && !G.defi) return;                                   // pas de fatigue pendant le tutoriel
   G.en = Math.max(0, G.en - drain(G.D) * dt);
   if (G.en < 25 && !G.faim) { G.faim = true; toast('Doudou a faim !', 'aie'); AU.play('faim'); buzz(30); }
-  if (G.en <= 0) { // Panne : il ralentit quelques instants, un os peut encore le sauver
+  if (G.en <= 0) { // Panne : elle ralentit quelques instants, un os peut encore le sauver
     // (à chaque nouvelle panne, le sursis est plus court et l'os redonne moins)
     if (G.plat <= 0) { G.pannes++; toast('Vite, un os !', 'aie'); AU.play('faim'); }
     G.plat += dt * (.7 + G.pannes * .3); if (G.plat >= EN.panne) { G.state = 'plat'; G.koT = 2; G.slide = 0; dog.cape.visible = false; toast('Raplapla…', 'monde'); AU.play('plat'); }
@@ -5392,7 +5394,7 @@ function tick(dt) {
   U.uTime.value += dt; const t = U.uTime.value, D0 = G.D;
   if (G.state === 'run') step(dt);
   if (G.state === 'ko') { G.koT -= dt; G.vy -= 24 * dt; G.y = Math.max(floorAt(G.x, G.D, G.y), G.y + G.vy * dt); G.koZ = damp(G.koZ, 2.3, 4, dt); dog.root.rotation.x = Math.min(TAU, dog.root.rotation.x + 9.4 * dt); if (G.koT <= 0) gameOver(); }
-  if (G.state === 'plat') { // À bout de forces : il s'étale de tout son long
+  if (G.state === 'plat') { // À bout de forces : elle s'étale de tout son long
     G.koT -= dt; G.speed = damp(G.speed, 0, 4, dt); G.D += G.speed * dt * smooth((G.koT - 1.2) / .8); const f = floorAt(G.x, G.D, G.y); G.vy -= 24 * dt; G.y = Math.max(f, G.y + G.vy * dt); if (G.y === f) G.vy = 0; if (G.koT <= 0) gameOver();
   }
   const adv = G.D - D0; U.uScroll.value = G.D; skyU.off.value = G.D * .00012;
@@ -5524,7 +5526,7 @@ const enLigne = location.protocol.startsWith('http'), installe = () => matchMedi
 let invite = null;
 const majInstaller = () => { $('b-installer').hidden = !enLigne || installe(); };
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); invite = e; majInstaller(); });
-addEventListener('appinstalled', () => { invite = null; $('b-installer').hidden = true; toast('Doudou est installé', 'mission'); });
+addEventListener('appinstalled', () => { invite = null; $('b-installer').hidden = true; toast('Doudou est installée', 'mission'); });
 $('b-installer').onclick = async () => {
   if (invite) { const i = invite; invite = null; i.prompt(); const c = await i.userChoice; if (c.outcome === 'accepted') $('b-installer').hidden = true; return; }
   // Pas d'installation directe (iPhone, Firefox...) : on montre le chemin
