@@ -4328,10 +4328,10 @@ function shiftLast(k, x, y, z, verts = 6) {
 // =====================================================================
 const COATS = {
   boxer: { nom: 'Doudou', prix: 0, a: '#a9672f', b: '#fffaf2', c: '#2b1a14', yeux: '#7a4218', boxer: true },
-  // Les identifiants « caramel » et « sable » sont gardés pour ne pas perdre les achats déjà faits
+  // Les identifiants « caramel », « sable » et « shiba » sont gardés pour ne pas perdre les achats déjà faits
   caramel: { nom: 'Ina', prix: 0, a: '#d8722a', b: '#fffaf0', c: '#b9561c', yeux: '#a8641f', race: 'epagneul' },
   sable: { nom: 'Boulie', prix: 250, a: '#ffffff', b: '#ffffff', c: '#e6dfea', race: 'bichon' },
-  shiba: { nom: 'Shiba', prix: 400, a: '#e8743a', b: '#fff6ea', c: '#c4552a' },
+  shiba: { nom: 'Vicky', prix: 400, a: '#dc9a52', b: '#fffaf2', c: '#a8642c', yeux: '#6b3a16', boxer: true, uni: true },   // boxer fauve
   choco: { nom: 'Choco', prix: 400, a: '#7a4a30', b: '#c99468', c: '#4f2d1e' },
   noiraud: { nom: 'Noiraud', prix: 600, a: '#2e2b3a', b: '#d98a48', c: '#1d1a28' },
   husky: { nom: 'Husky', prix: 900, a: '#66748f', b: '#ffffff', c: '#3f4a63', yeux: '#4fb8ff' },
@@ -4403,7 +4403,7 @@ function makeDog(coatId = 'boxer', hatId = 'rien') {
     return B.clone().lerp(A, Math.max(m, mouche(x, y, z) * .7));
   };
   const mouche = (x, y, z) => smooth((Math.sin(x * 61 + y * 23 + Math.sin(z * 19) * 2) * Math.sin(y * 57 - z * 27 + Math.sin(x * 23) * 2) * Math.sin(z * 53 + x * 31 + Math.sin(y * 17) * 2) - .74) / .1);
-  const X = !!S.boxer, N = col('#241816'), rob = (x, y, z) => A.clone().lerp(D, bringe(x, y, z) * .78);
+  const X = !!S.boxer, N = col('#241816'), rob = (x, y, z) => S.uni ? A.clone().lerp(D, smooth((y - .16) / .2) * smooth((z + .3) / .2) * .4) : A.clone().lerp(D, bringe(x, y, z) * .78);
   const coat = (x, y, z) => {
     if (X) return rob(x, y, z).lerp(B, Math.max(smooth((-z - .5 - Math.max(0, y) * .75 - Math.abs(x) * .3) / .05), smooth((-y - .2) / .05) * smooth((.02 - z) / .1)));
     if (E) return pie(x, y, z);
@@ -4489,7 +4489,7 @@ function makeDog(coatId = 'boxer', hatId = 'rien') {
       for (let i = 0; i < 5; i++) k.ball(.075, i % 2 ? D : A, q * (.085 + (i % 2) * .012), -.3 - (i === 2 ? .035 : 0) + Math.abs(i - 2) * .02, (i - 2) * .062, { s: [.45, 1.5, .62], r: [(i - 2) * -.16, 0, q * .2] });
       return;
     }
-    if (X) { k.ball(.17, N, q * .05, -.09, -.04, { s: [.34, .95, .85], r: [.25, 0, q * .3] }).ball(.09, N, q * .085, -.21, -.09, { s: [.34, .95, .75], r: [.35, 0, q * .2] }); return; }
+    if (X) { const o = S.uni ? D : N; k.ball(.17, o, q * .05, -.09, -.04, { s: [.34, .95, .85], r: [.25, 0, q * .3] }).ball(.09, o, q * .085, -.21, -.09, { s: [.34, .95, .75], r: [.35, 0, q * .2] }); return; }
     k.ball(.2, S.taches ? D : D, q * .06, -.17, 0, { s: [.36, 1.2, .8], r: [0, 0, q * .12] }).ball(.15, '#f0a08a', q * .015, -.18, -.02, { s: [.34, 1.05, .7], r: [0, 0, q * .12] });
   }));
   // Collier + médaille
