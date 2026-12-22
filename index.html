@@ -4919,12 +4919,12 @@ const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(SAVE)); }
 
 // ---------- Difficulté ----------
 // v0, v1 : vitesse de départ et maximale | ecart : distance entre les obstacles | dens : densité
-// en0, en1 : fatigue de départ (points par 100 m) et hausse par km | choc : durée (s) pendant laquelle un 2e choc de côté est fatal | chasse : ardeur du molosse
+// en0, en1 : fatigue de départ (points par 100 m) et hausse par km | pk : distance moyenne entre deux paquets d'os | choc : durée (s) pendant laquelle un 2e choc de côté est fatal | chasse : ardeur du molosse
 // tir : délai pour voir venir les déchets du camion | os : multiplicateur des os gagnés
 const MODES = {
-  facile: { nom: 'Facile', txt: 'Plus lent et moins fatigant', v0: 12.5, v1: 9.5, ecart: 1.2, dens0: 0, dens: 5000, densMax: .6, en0: 62, en1: 8, choc: 2.5, chasse: .5, tir: 1.2, os: 1 },
-  normal: { nom: 'Normal', txt: 'Le jeu comme il est prévu', v0: 15, v1: 16, ecart: 1, dens0: 0, dens: 2600, densMax: 1, en0: 74, en1: 9, choc: 5, chasse: .72, tir: 1, os: 1 },
-  marteau: { nom: 'Marteau pilon !', txt: 'Vite et serré, os doublés', v0: 19, v1: 18, ecart: .84, dens0: .45, dens: 2200, densMax: 1.15, en0: 80, en1: 11, choc: 12, chasse: .92, tir: .86, os: 2 },
+  facile: { nom: 'Facile', txt: 'Plus lent et moins fatigant', v0: 12.5, v1: 9.5, ecart: 1.2, dens0: 0, dens: 5000, densMax: .6, pk: 72, en0: 52, en1: 6, choc: 2.5, chasse: .5, tir: 1.2, os: 1 },
+  normal: { nom: 'Normal', txt: 'Le jeu comme il est prévu', v0: 15, v1: 16, ecart: 1, dens0: 0, dens: 2600, densMax: 1, pk: 88, en0: 65, en1: 7, choc: 5, chasse: .72, tir: 1, os: 1 },
+  marteau: { nom: 'Marteau pilon !', txt: 'Vite et serré, os doublés', v0: 19, v1: 18, ecart: .84, dens0: .45, dens: 2200, densMax: 1.15, pk: 94, en0: 65, en1: 8, choc: 12, chasse: .92, tir: .86, os: 2 },
 };
 const MD = () => G.defi ? MODES.normal : MODES[SAVE.mode] || MODES.normal;   // le défi du jour est le même pour tous
 const densite = (d) => { const m = MD(); return clamp(m.dens0 + d / m.dens, 0, m.densMax); };
@@ -5109,7 +5109,7 @@ function resetRun() {
   Object.assign(G, {
     D: 0, speed: MD().v0, x: 0, y: 0, vy: 0, lane: 1, from: 1, slide: 0, wantSlide: false, jumpBuf: 0, air: false, t: 0,
     score: 0, os: 0, combo: 0, comboT: 0, mult: 1, letters: 0, pw: { aimant: 0, bulle: 0, double: 0 }, sup: 0, inv: 0, stumble: 0,
-    gen: { d: 34, lane: 1, n: 0, busy: [0, 0, 0], letterD: 90, powD: 160, bowlD: 330, sec: 0, albD: 200, forkW: -1, bossW: -1 }, boss: null, chase: null, chW: -1, chK: 0, barkT: 0, barkA: 0, rec: [], recT: 0, cause: '', en: 100, plat: 0, pannes: 0, faim: false, revives: 0, banked: 0, koZ: 0, shake: 0, koT: 0, hint: 0, leave: null, camK: 0,
+    gen: { d: 34, lane: 1, n: 0, busy: [0, 0, 0], letterD: 90, powD: 160, bowlD: 330, pkD: 45, albD: 200, forkW: -1, bossW: -1 }, boss: null, chase: null, chW: -1, chK: 0, barkT: 0, barkA: 0, rec: [], recT: 0, cause: '', en: 100, plat: 0, pannes: 0, faim: false, revives: 0, banked: 0, koZ: 0, shake: 0, koT: 0, hint: 0, leave: null, camK: 0,
     st: { sauts: 0, glisses: 0, froles: 0, bonus: 0, supers: 0, os: 0, dist: 0, chats: 0 },
   });
   dog.cape.visible = false; dog.root.rotation.set(0, 0, 0);
@@ -5149,8 +5149,7 @@ function genRow() {
   // Bus avec rampe : on monte dessus
   if (!forced && !nearArch && g.n > 5 && RNG() < .13 && free(next, d)) {
     const s = d + 5; addObs(B.long, 'long', next, s, { ramp: true }); g.busy[next] = s + 17;
-    boneLine(prev, next, g.d + 3, d - 2);
-    for (let i = 0; i < 9; i++) addBone(LANES[next], .6 + (i < 2 ? (i + 1) * .9 : 2.42), s - 4 + i * 2.1 + (i < 2 ? 0 : .6), i === 8);
+    for (let i = 0; i < 5; i++) addBone(LANES[next], 3.02, s + 3 + i * 2.4, i === 4); g.pkD = s + 17 + MD().pk * .7;
     trace(s + 14.5, next, 'none');
     for (let l = 0; l < 3; l++) if (l !== next && free(l, d)) { if (RNG() < .7) addObs(B.tall[0], 'tall', l, s + rnd(1, 4)); if (RNG() < .5) addObs(pick(B.low), 'low', l, s + rnd(11, 14)); }
     g.lane = next; g.d = s + 17 + sp * .25; return;
@@ -5167,7 +5166,7 @@ function genRow() {
     if (forced === 'side' && l === prev) { addObs(B.tall[0], 'tall', l, d); continue; }
     if (forced && forced !== 'side') { addObs(pick(forced === 'low' ? B.low : B.high), forced, l, d); continue; }
     if (g.n > 5 && l !== prev && RNG() < .1) { // Pile de chats : seul un aboiement ouvre la voie aux os dorés
-      addObs('pile', 'tall', l, d); for (let i = 0; i < 3; i++) addBone(LANES[l], .55, d + 2 + i * 1.8, true); g.busy[l] = d + 5; continue;
+      addObs('pile', 'tall', l, d); for (let i = 0; i < 2; i++) addBone(LANES[l], .55, d + 2.4 + i * 2, true); g.busy[l] = d + 5; continue;
     }
     if (r < .3 + diff * .22) { const n = pick(B.tall); addObs(n, 'tall', l, d + (n === 'car' || n === 'van' ? 1 : 0)); g.busy[l] = d + 3; }
     else if (r < .46 + diff * .26) addObs(pick(B.low), 'low', l, d);
@@ -5175,13 +5174,9 @@ function genRow() {
     else if (r < .66 + diff * .3 && g.n > 6 && l !== prev) { addObs(B.mov, 'mov', l, d); g.busy[l] = d + 24; }
     else if (r > .93 && l !== prev && g.n > 6) { addObs(B.long, 'long', l, d - 2); g.busy[l] = d + 15; }
   }
-  // Os le long du chemin sûr : c'est aussi un guide visuel
-  if (RNG() < .8 || forced || g.sec) { // jamais deux rangées de suite sans os
-    g.sec = 0;
-    boneLine(prev, next, g.d + gap * .3, d - (act === 'none' ? -1 : 4));
-    if (act === 'low') for (let i = -2; i <= 2; i++) addBone(LANES[next], .55 + 2.0 * (1 - (i / 2.6) ** 2), d + i * sp * .105, i === 0 && RNG() < .35);
-    if (act === 'high') for (let i = -1; i <= 1; i++) addBone(LANES[next], .4, d + i * 1.7);
-  } else g.sec = 1;
+  // Os : en petits paquets espacés, le plus souvent à l'écart du chemin sûr. Entre deux, la jauge descend.
+  if (forced) boneLine(prev, next, g.d + gap * .3, d - (act === 'none' ? -1 : 4));
+  else if (d > g.pkD) { paquet(prev, next, act, g.d, gap, sp); g.pkD = d + MD().pk * rnd(.8, 1.2); }
   // Gamelle : une grosse ration, mais toujours en dehors du chemin des os
   if (d > g.bowlD && !forced) { const l = pick([0, 1, 2].filter((v) => v !== prev && v !== next && free(v, g.d - 2) && Math.abs(v - prev) < 2)); if (l !== undefined) { addItem('gamelle', l, g.d + gap * .45, .55); g.bowlD = d + rnd(330, 480); } }
   // Lettres et bonus
@@ -5192,6 +5187,16 @@ function genRow() {
   trace(d, next, act);
   if (forced) { obs[obs.length - 1].hint = (coarse ? { side: next < prev ? 'Glisse à gauche' : 'Glisse à droite', low: 'Glisse vers le haut pour sauter', high: 'Glisse vers le bas pour ramper' } : { side: next < prev ? 'Flèche gauche' : 'Flèche droite', low: 'Flèche haut pour sauter', high: 'Flèche bas pour ramper' })[forced]; }
   g.lane = next; g.d = d;
+}
+// Paquet de 5 os : au-dessus d'un obstacle à sauter, sous une barrière, ou dans un autre couloir (détour, parfois en l'air)
+function paquet(prev, next, act, d0, gap, sp) {
+  const g = G.gen, r = RNG(), arc = (l, c, h) => { for (let i = -2; i <= 2; i++) addBone(LANES[l], .55 + h * (1 - (i / 2.6) ** 2), c + i * sp * .105); };
+  if (act === 'low' && r < .3) { arc(next, d0 + gap, 2); return; }
+  if (act === 'high' && r < .3) { for (let i = -2; i <= 2; i++) addBone(LANES[next], .4, d0 + gap + i * 1.6); return; }
+  const ok = [prev - 1, prev, prev + 1].filter((l) => l >= 0 && l < 3 && g.busy[l] < d0 - 2), loin = ok.filter((l) => l !== next && l !== prev), autre = ok.filter((l) => l !== next);
+  const l = pick(loin.length ? loin : autre.length ? autre : ok.length ? ok : [prev]), pas = Math.min(1.7, gap * .07), a = d0 + gap * .32;
+  if (act === 'none' && gap / sp > .95 && r > .7) { arc(l, d0 + gap * .52, 1.7); trace(d0 + gap * .52, l, 'low'); return; }
+  for (let i = 0; i < 5; i++) addBone(LANES[l], .55, a + i * pas); trace(a + 4 * pas - .6, l, 'none');
 }
 function boneLine(a, b, d0, d1) { for (let d = d0; d <= d1; d += 1.9) addBone(lerp(LANES[a], LANES[b], smooth((d - d0) / Math.max(1, d1 - d0) * 1.5 - .1)), .55, d); }
 const trace = (d, lane, act) => { if (window.__chemin) window.__chemin.push({ d, lane, act }); };   // utilisé par les tests automatiques
@@ -5209,15 +5214,15 @@ function genFork(w) {
   const g = G.gen, sp = speedAt(g.d), bi = biomeAt(g.d + 20), B = byBiome[BIOMES[bi].id], s0 = Math.max(g.d, ...g.busy), s = s0 + sp * 1.5, risk = RNG() < .5 ? 0 : 2, calm = 2 - risk, L = 84;
   const p = addObs('portail', 'deco', 1, s - 3, { name: 'portail' });
   for (const [l, t, c] of [[calm, 'Tranquille', '#2f9a6a'], [risk, 'Os dorés !', '#e8343f']]) { const m = textMesh(t, 4, 1.45, c); m.position.set(LANES[l] * .96, 4.5, .16); p.m.add(m); }
-  trace(s0, g.lane, 'none'); boneLine(g.lane, 0, s0 + sp * .45, s - 3); boneLine(g.lane, 2, s0 + sp * .45, s - 3);
+  trace(s0, g.lane, 'none'); for (const l of [0, 2]) for (let i = 0; i < 2; i++) addBone(LANES[l], .55, s - 7 + i * 2);
   for (let i = 0; i < 7; i++) addObs('median', 'median', 1, s + 6 + i * 12, { name: 'median:' + bi });
-  for (let d = s + 2; d < s + L; d += 3) addBone(LANES[calm], .55, d);
+  for (let i = 0; i < 5; i++) addBone(LANES[calm], .55, s + 24 + i * 1.7);
   addObs(pick(B.low), 'low', calm, s + 46);
   trace(s, window.__risque ? risk : calm, 'none'); if (!window.__risque) trace(s + 46, calm, 'low');
   let k = RNG() < .5;
-  for (let d = s + 13; d < s + L - 6; d += sp * .92 * Math.max(.9, MD().ecart)) { addObs(pick(k ? B.low : B.high), k ? 'low' : 'high', risk, d); if (window.__risque) trace(d, risk, k ? 'low' : 'high'); addBone(LANES[risk], k ? 2.3 : .45, d, true); addBone(LANES[risk], .55, d + sp * .46, true); addBone(LANES[risk], .55, d + sp * .46 - 2, false); k = !k; }
+  for (let d = s + 13; d < s + L - 6; d += sp * .92 * Math.max(.9, MD().ecart)) { addObs(pick(k ? B.low : B.high), k ? 'low' : 'high', risk, d); if (window.__risque) trace(d, risk, k ? 'low' : 'high'); addBone(LANES[risk], k ? 2.3 : .45, d, true); k = !k; }
   addItem(pick(['aimant', 'bulle', 'double']), risk, s + L - 1);
-  g.busy.fill(s + L); g.lane = 1; g.d = s + L + sp * .9; g.n++; boneLine(calm, 1, s + L + 1, g.d); trace(g.d, 1, 'none');
+  g.busy.fill(s + L); g.lane = 1; g.d = s + L + sp * .9; g.n++; g.pkD = g.d + 10; trace(g.d, 1, 'none');
 }
 function genBoss(w) {
   const g = G.gen, sp = speedAt(g.d), diff = densite(g.d), z0 = w * BIOME_LEN + 300, rows = [];
@@ -5227,7 +5232,7 @@ function genBoss(w) {
     const o = [lane - 1, lane + 1].filter((l) => l >= 0 && l < 3), nx = RNG() < .75 ? pick(o) : lane, act = RNG() < .2 + diff * .25 ? 'low' : 'none';
     if (act === 'low') addObs(pick(['sac', 'poubelles']), 'low', nx, d, { jet: true });
     for (let l = 0; l < 3; l++) if (l !== nx && (l === lane || RNG() < .45 + diff * .4)) { const t = RNG() < .55; addObs(t ? 'frigo' : pick(['sac', 'poubelles']), t ? 'tall' : 'low', l, d, { jet: true }); }
-    boneLine(lane, nx, last + sp * .25, d - (act === 'low' ? 4 : 1)); addItem('balle', n === 0 || RNG() < .65 ? nx : pick([0, 1, 2]), d - sp * .55, 1);
+    if (n % 3 === 1) for (let i = 0; i < 5; i++) addBone(LANES[nx], .55, last + sp * .3 + i * 1.6); addItem('balle', n === 0 || RNG() < .65 ? nx : pick([0, 1, 2]), d - sp * .55, 1);
     trace(d, nx, act); rows.push(d); last = d; lane = nx; n++; G.boss.d1 = d; d += sp * lerp(1.18, .95, Math.min(1, diff)) * MD().ecart;
   }
   addItem('gamelle', lane, last + sp * .32, .55);             // ration garantie après le camion, zone pauvre en os
@@ -5270,7 +5275,7 @@ addEventListener('blur', () => { if (G.state === 'run') pause(); });
 // 8. RÈGLES : os, combo, chocs, bonus
 // =====================================================================
 const MULT = [0, 25, 70, 140, 240];
-function addCombo(n) { G.combo += n; G.comboT = 3.6; const m = MULT.filter((v) => G.combo >= v).length; if (m > G.mult) { G.mult = m; toast('Combo ×' + m, 'combo'); AU.play('bonus'); } }
+function addCombo(n) { G.combo += n; G.comboT = 6.5; const m = MULT.filter((v) => G.combo >= v).length; if (m > G.mult) { G.mult = m; toast('Combo ×' + m, 'combo'); AU.play('bonus'); } }
 const gain = () => G.mult * (G.pw.double > 0 ? 2 : 1);
 function floorAt(x, D, y) {
   for (const o of obs) if (o.kind === 'long' && Math.abs(x - o.x) < 1.25) {
@@ -5293,9 +5298,9 @@ function crash() { G.state = 'ko'; G.koT = 1.25; G.vy = 8; G.slide = 0; G.shake 
 // ---------- Énergie ----------
 // La jauge (0 à 100) baisse en continu, de plus en plus vite avec la distance.
 // Seuls les os, les gamelles et le mode Super Doudou la remontent.
-// La dépense est comptée par 100 m, comme les os : le parcours en offre environ 85 points par 100 m.
+// La dépense est comptée par 100 m, comme les os : chaque paquet rend 45 points.
 // La jauge vaut 100 : sans os, elle est vide en une dizaine de secondes. « en1 » : hausse par km.
-const EN = { os: 2.5, dore: 8, gamelle: 35, bonus: 5, choc: 15, panne: 2.4, vol: 9 };
+const EN = { os: 9, dore: 10, gamelle: 45, bonus: 8, choc: 15, panne: 2.4, vol: 6 };
 const drain = (D, v = G.speed) => (MD().en0 + MD().en1 * D / 1000) * v / 100 * (1 - niv('endurance') * .02);
 function feed(v) { if (G.plat > 0) { G.plat = 0; v += Math.max(0, 14 - G.pannes * 4); toast('Ouf !', 'bonus'); } G.en = Math.min(100, G.en + v); if (G.en > 35) G.faim = false; }
 function fatigue(dt) {
@@ -5322,7 +5327,7 @@ function startSuper() {
   G.sup = duree('super'); G.supMax = G.sup; G.st.supers++; mission('supers', 1); AU.play('super'); AU.play('ouaf', 1); toast('Super Doudou !', 'super'); dog.cape.visible = true; G.air = false; G.slide = 0; G.vy = 0;
   // Ruban d'os dans le ciel
   const v = speedAt(G.D) * 1.35, len = v * (G.sup - 1.4); let l = G.lane;
-  for (let d = 18, n = 0; d < len; n++) { const nx = clamp(l + pick([-1, 1]), 0, 2); for (let i = 0; i < 7 && d < len; i++, d += 2.3) addBone(LANES[l], 6.6, G.D + d, i === 3 && n % 2 === 1); for (let i = 1; i < 4; i++) addBone(lerp(LANES[l], LANES[nx], i / 4), 6.6, G.D + d + (i - 1) * 1.6); d += 4.8; l = nx; }
+  for (let d = 18, n = 0; d < len; n++) { const nx = clamp(l + pick([-1, 1]), 0, 2); for (let i = 0; i < 4 && d < len; i++, d += 4.2) addBone(LANES[l], 6.6, G.D + d, i === 3); d += 3; l = nx; }
 }
 
 // ---------- Aboiement ----------
@@ -5481,7 +5486,7 @@ function step(dt) {
     let z = b.d - G.D;
     if (mag && z < 13 && z > -1 && Math.abs(b.y - G.y) < (sup ? 2.5 : 6)) { const k = 1 - Math.exp(-(sup ? 6 : 10) * dt); b.x = lerp(b.x, G.x, k); b.y = lerp(b.y, G.y + .7, k); b.d = lerp(b.d, G.D, k * .6); z = b.d - G.D; }
     if (Math.abs(z) < .95 && Math.abs(b.x - G.x) < .95 && b.y - G.y < 1.75 && b.y - G.y > -.7) {
-      b.dead = true; const v = b.gold ? 10 : 1; feed(b.gold ? EN.dore : EN.os); G.os += v * MD().os; G.st.os += v; mission('os', v); if (G.chase) G.chase.gap = Math.min(1, G.chase.gap + .004 * v); addCombo(b.gold ? 4 : 1); G.score += 10 * v * gain(); AU.play('os', G.combo); burst(b.x, b.y, -.2, b.gold ? 14 : 4, b.gold ? ['#ffd23f', '#fff2a8'] : ['#fff6dc', '#ffe08a'], { v: 2.6, s: .07, L: .35, g: 4 });
+      b.dead = true; const v = b.gold ? 15 : 5; feed(b.gold ? EN.dore : EN.os); G.os += v * MD().os; G.st.os += v; mission('os', v); if (G.chase) G.chase.gap = Math.min(1, G.chase.gap + .004 * v); addCombo(b.gold ? 6 : 4); G.score += 10 * v * gain(); AU.play('os', G.combo); burst(b.x, b.y, -.2, b.gold ? 14 : 4, b.gold ? ['#ffd23f', '#fff2a8'] : ['#fff6dc', '#ffe08a'], { v: 2.6, s: .07, L: .35, g: 4 });
     }
   }
   for (const it of items) { if (it.type === 'L' && it.d - G.D < VIEW * .8 && !it.k) { it.k = 1; } if (!it.dead && Math.abs(it.d - G.D) < 1 && Math.abs(it.x - G.x) < 1.1 && Math.abs(it.y - G.y - .7) < 1.5) { if (it.type === 'L' && G.letters >= 6) continue; takeItem(it); } }
