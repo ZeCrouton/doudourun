@@ -4922,9 +4922,9 @@ const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(SAVE)); }
 // en0, en1 : fatigue de départ (points par 100 m) et hausse par km | pk : distance moyenne entre deux paquets d'os | choc : durée (s) pendant laquelle un 2e choc de côté est fatal | chasse : ardeur du molosse
 // tir : délai pour voir venir les déchets du camion | os : multiplicateur des os gagnés
 const MODES = {
-  facile: { nom: 'Facile', txt: 'Plus lent et moins fatigant', v0: 12.5, v1: 9.5, ecart: 1.2, dens0: 0, dens: 5000, densMax: .6, pk: 72, en0: 52, en1: 6, choc: 2.5, chasse: .5, tir: 1.2, os: 1 },
-  normal: { nom: 'Normal', txt: 'Le jeu comme il est prévu', v0: 15, v1: 16, ecart: 1, dens0: 0, dens: 2600, densMax: 1, pk: 88, en0: 65, en1: 7, choc: 5, chasse: .72, tir: 1, os: 1 },
-  marteau: { nom: 'Marteau pilon !', txt: 'Vite et serré, os doublés', v0: 19, v1: 18, ecart: .84, dens0: .45, dens: 2200, densMax: 1.15, pk: 94, en0: 65, en1: 8, choc: 12, chasse: .92, tir: .86, os: 2 },
+  facile: { nom: 'Facile', txt: 'Plus lent et moins fatigant', v0: 12.5, v1: 9.5, ecart: 1.2, dens0: 0, dens: 5000, densMax: .6, pk: 72, en0: 52, en1: 6, choc: 2.5, chasse: 1, tir: 1.2, os: 1 },
+  normal: { nom: 'Normal', txt: 'Le jeu comme il est prévu', v0: 15, v1: 16, ecart: 1, dens0: 0, dens: 2600, densMax: 1, pk: 88, en0: 65, en1: 7, choc: 5, chasse: 1.25, tir: 1, os: 1 },
+  marteau: { nom: 'Marteau pilon !', txt: 'Vite et serré, os doublés', v0: 19, v1: 18, ecart: .84, dens0: .45, dens: 2200, densMax: 1.15, pk: 94, en0: 65, en1: 8, choc: 12, chasse: 1.5, tir: .86, os: 2 },
 };
 const MD = () => G.defi ? MODES.normal : MODES[SAVE.mode] || MODES.normal;   // le défi du jour est le même pour tous
 const densite = (d) => { const m = MD(); return clamp(m.dens0 + d / m.dens, 0, m.densMax); };
@@ -5347,9 +5347,10 @@ const ondes = [0, 1, 2].map(() => { const m = new THREE.Mesh(torGeo(1, .045, TAU
 const chaseM = new THREE.Mesh(GEO('molosse:#8f8fa3'), MAT); chaseM.scale.setScalar(.74); chaseM.rotation.y = Math.PI; chaseM.castShadow = true; chaseM.visible = false; scene.add(chaseM);
 function poursuite(adv) {
   const w = Math.floor(G.D / BIOME_LEN), loc = G.D - w * BIOME_LEN;
-  if (!G.chase && w % 2 === 1 && G.chW !== w && loc > 30 && loc < 130 && G.sup <= 0 && G.plat <= 0) { G.chW = w; G.chase = { d0: G.D, d1: w * BIOME_LEN + 285, gap: .8 }; chaseM.visible = true; chaseM.position.set(G.x, 0, 11); AU.play('molosse'); toast('Le molosse te course !', 'aie'); buzz([40, 40, 40]); }
+  if (!G.chase && w % 2 === 1 && G.chW !== w && loc > 30 && loc < 130 && G.sup <= 0 && G.plat <= 0) { G.chW = w; G.chase = { d0: G.D, d1: w * BIOME_LEN + 285, gap: .8 }; chaseM.visible = true; chaseM.position.set(G.x, 0, 11); G.barkT = 0; AU.play('molosse'); toast('Le molosse ! Aboie et ramasse des os', 'aie'); buzz([40, 40, 40]); }
   const c = G.chase; if (!c) return;
   c.gap -= MD().chasse * adv / (c.d1 - c.d0);
+  if (c.gap > .5) c.alerte = false; else if (c.gap < .3 && !c.alerte) { c.alerte = true; toast('Il te rattrape, aboie !', 'aie'); AU.play('molosse'); buzz(60); }
   if (c.gap <= 0) { if (G.inv > 0) c.gap = .05; else if (G.pw.bulle > 0) { G.pw.bulle = 0; c.gap = .6; AU.play('pop'); toast('Sauvé par la bulle', 'frole'); } else { G.cause = 'molosse'; G.chase = null; crash(); return; } }
   if (G.D > c.d1) finPoursuite(false);
 }
