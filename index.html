@@ -103,9 +103,9 @@ svg{display:block;width:1em;height:1em;fill:currentColor}
 .defile{flex:1;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;min-height:0}
 .grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:10px;align-content:start;grid-auto-rows:max-content;padding:4px}
 .carte{text-align:center;padding:0 0 8px;border-radius:18px;background:#fff;overflow:hidden;font-size:14px;line-height:1.25}.carte img{width:100%;aspect-ratio:1;display:block;margin-bottom:5px}.carte b{display:block}.carte span{display:flex;justify-content:center;align-items:center;gap:4px;color:#6a5fa3}.carte.sel{box-shadow:0 0 0 4px var(--rouge)}
-.ups{display:grid;gap:9px;align-content:start}.up{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:18px;background:#fff}.up>div{flex:1}.up small{display:block;font-size:13px;color:#6a5fa3}.up em{display:flex;gap:4px;margin-top:5px}.up em i{width:22px;height:7px;border-radius:4px;background:#d9d5ee}.up em .on{background:var(--balle2)}
+.ups{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;align-content:start}.up{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:18px;background:#fff}.up>div{flex:1;min-width:0}.up small{display:block;font-size:13px;color:#6a5fa3}.up em{display:flex;gap:4px;margin-top:5px}.up em i{flex:0 1 22px;height:7px;border-radius:4px;background:#d9d5ee}.up em .on{background:var(--balle2)}
 .pic{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:28px;flex:none}
-.prix{display:flex;align-items:center;gap:5px;min-height:46px;padding:0 14px;border-radius:15px;background:var(--balle);font-size:16px}.prix svg,.carte svg{width:20px;height:20px}.prix:disabled{background:#d9d5ee;opacity:.75}.max{font-size:14px;color:#6a5fa3}
+.prix{flex:none;white-space:nowrap;display:flex;align-items:center;gap:5px;min-height:46px;padding:0 14px;border-radius:15px;background:var(--balle);font-size:16px}.prix svg,.carte svg{width:20px;height:20px}.prix:disabled{background:#d9d5ee;opacity:.75}.max{font-size:14px;color:#6a5fa3}
 #charge{position:fixed;inset:0;display:grid;place-items:center;background:#8fd0f5;color:#fff;font:400 34px "Lilita One",sans-serif;transition:opacity .45s}#charge.ok{opacity:0;pointer-events:none}
 /* Paysage : textes à gauche ou panneau latéral */
 @media (min-aspect-ratio:1/1){
@@ -4377,23 +4377,23 @@ const COATS = {
   boxer: { nom: 'Doudou', voix: ['doudou', 1], prix: 0, a: '#a9672f', b: '#fffaf2', c: '#2b1a14', yeux: '#7a4218', boxer: true },
   // Les identifiants « caramel », « sable », « shiba » et « choco » sont gardés pour ne pas perdre les achats déjà faits
   caramel: { nom: 'Ina', voix: ['epagneul', 1], prix: 0, a: '#d8722a', b: '#fffaf0', c: '#b9561c', yeux: '#a8641f', race: 'epagneul' },
-  sable: { nom: 'Boulie', voix: ['petit', 1.08], prix: 1000, a: '#ffffff', b: '#ffffff', c: '#e6dfea', race: 'bichon' },
-  shiba: { nom: 'Vicky', voix: ['grave', 1.09], prix: 1800, a: '#dc9a52', b: '#fffaf2', c: '#a8642c', yeux: '#6b3a16', boxer: true, uni: true },   // boxer fauve
-  choco: { nom: 'Coucouille', voix: ['teckel', 1], prix: 2500, a: '#2b2531', b: '#bf6c2e', c: '#1d1822', yeux: '#7a4218', race: 'teckel' },
-  noiraud: { nom: 'Noiraud', voix: ['grave', .92], prix: 4000, a: '#2e2b3a', b: '#d98a48', c: '#1d1a28' },
-  husky: { nom: 'Husky', voix: ['epagneul', .85], prix: 6000, a: '#66748f', b: '#ffffff', c: '#3f4a63', yeux: '#4fb8ff' },
-  dalma: { nom: 'Dalmatien', voix: ['epagneul', .93], prix: 9000, a: '#fbf9f6', b: '#ffffff', c: '#2a2733', taches: true },
-  cosmos: { nom: 'Cosmos', voix: ['petit', .8], prix: 25000, a: '#5a3fd0', b: '#8ff0ff', c: '#31207f', glow: 2.5, yeux: '#fff27a' },
+  sable: { nom: 'Boulie', voix: ['petit', 1.08], prix: 3000, a: '#ffffff', b: '#ffffff', c: '#e6dfea', race: 'bichon' },
+  shiba: { nom: 'Vicky', voix: ['grave', 1.09], prix: 6000, a: '#dc9a52', b: '#fffaf2', c: '#a8642c', yeux: '#6b3a16', boxer: true, uni: true },   // boxer fauve
+  choco: { nom: 'Coucouille', voix: ['teckel', 1], prix: 8000, a: '#2b2531', b: '#bf6c2e', c: '#1d1822', yeux: '#7a4218', race: 'teckel' },
+  noiraud: { nom: 'Noiraud', voix: ['grave', .92], prix: 12000, a: '#2e2b3a', b: '#d98a48', c: '#1d1a28' },
+  husky: { nom: 'Husky', voix: ['epagneul', .85], prix: 20000, a: '#66748f', b: '#ffffff', c: '#3f4a63', yeux: '#4fb8ff' },
+  dalma: { nom: 'Dalmatien', voix: ['epagneul', .93], prix: 30000, a: '#fbf9f6', b: '#ffffff', c: '#2a2733', taches: true },
+  cosmos: { nom: 'Cosmos', voix: ['petit', .8], prix: 80000, a: '#5a3fd0', b: '#8ff0ff', c: '#31207f', glow: 2.5, yeux: '#fff27a' },
 };
 const HATS = {
   rien: { nom: 'Aucun', prix: 0 },
-  bandana: { nom: 'Bandana', prix: 600 },
-  noeud: { nom: 'Nœud', prix: 1200 },
-  noel: { nom: 'Bonnet de Noël', prix: 2000 },
-  lunettes: { nom: 'Lunettes', prix: 3500 },
-  fete: { nom: 'Chapeau de fête', prix: 5000 },
-  pirate: { nom: 'Pirate', prix: 9000 },
-  couronne: { nom: 'Couronne', prix: 30000 },
+  bandana: { nom: 'Bandana', prix: 2000 },
+  noeud: { nom: 'Nœud', prix: 4000 },
+  noel: { nom: 'Bonnet de Noël', prix: 7000 },
+  lunettes: { nom: 'Lunettes', prix: 12000 },
+  fete: { nom: 'Chapeau de fête', prix: 18000 },
+  pirate: { nom: 'Pirate', prix: 30000 },
+  couronne: { nom: 'Couronne', prix: 100000 },
   // Tenues offertes en complétant l'album
   casquette: { nom: 'Casquette', album: 0 }, bouee: { nom: 'Bouée', album: 1 }, feuilles: { nom: 'Couronne d\'automne', album: 2 }, casque: { nom: 'Casque audio', album: 3 }, echarpe: { nom: 'Écharpe', album: 4 },
 };
@@ -5690,7 +5690,7 @@ function play(defi = false) {
 }
 function pause() { if (G.state !== 'run') return; G.state = 'pause'; finDefi(); $('p-mis').innerHTML = missionsHTML(); show('pause', true); AU.ctx?.suspend(); persist(); }
 function resume() { show('pause', false); G.state = 'run'; AU.ctx?.resume(); last = performance.now(); document.activeElement?.blur?.(); }
-const prixBonus = (n) => 400 * 2 ** n;                     // 400, 800, 1 600, 3 200, 6 400 os
+const prixBonus = (n) => 1000 * 2 ** n;                    // 1 000, 2 000, 4 000, 8 000, 16 000 os
 const reviveCost = () => 100 * 2 ** G.revives;
 function gameOver() {
   G.state = 'over'; const s = Math.floor(G.score), rec = noteRecord(s, false); SAVE.os += G.os - (G.banked || 0); G.banked = G.os;
