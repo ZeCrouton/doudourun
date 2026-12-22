@@ -4336,10 +4336,10 @@ function shiftLast(k, x, y, z, verts = 6) {
 const COATS = {
   boxer: { nom: 'Doudou', prix: 0, a: '#a9672f', b: '#fffaf2', c: '#2b1a14', yeux: '#7a4218', boxer: true },
   // Les identifiants « caramel », « sable », « shiba » et « choco » sont gardés pour ne pas perdre les achats déjà faits
-  caramel: { nom: 'Ina', prix: 0, a: '#d8722a', b: '#fffaf0', c: '#b9561c', yeux: '#a8641f', race: 'epagneul' },
-  sable: { nom: 'Boulie', prix: 250, a: '#ffffff', b: '#ffffff', c: '#e6dfea', race: 'bichon' },
+  caramel: { nom: 'Ina', voix: 1.2, prix: 0, a: '#d8722a', b: '#fffaf0', c: '#b9561c', yeux: '#a8641f', race: 'epagneul' },
+  sable: { nom: 'Boulie', voix: 1.75, prix: 250, a: '#ffffff', b: '#ffffff', c: '#e6dfea', race: 'bichon' },
   shiba: { nom: 'Vicky', prix: 400, a: '#dc9a52', b: '#fffaf2', c: '#a8642c', yeux: '#6b3a16', boxer: true, uni: true },   // boxer fauve
-  choco: { nom: 'Coucouille', prix: 400, a: '#2b2531', b: '#bf6c2e', c: '#1d1822', yeux: '#7a4218', race: 'teckel' },
+  choco: { nom: 'Coucouille', voix: 1.45, prix: 400, a: '#2b2531', b: '#bf6c2e', c: '#1d1822', yeux: '#7a4218', race: 'teckel' },
   noiraud: { nom: 'Noiraud', prix: 600, a: '#2e2b3a', b: '#d98a48', c: '#1d1a28' },
   husky: { nom: 'Husky', prix: 900, a: '#66748f', b: '#ffffff', c: '#3f4a63', yeux: '#4fb8ff' },
   dalma: { nom: 'Dalmatien', prix: 1200, a: '#fbf9f6', b: '#ffffff', c: '#2a2733', taches: true },
@@ -4825,6 +4825,18 @@ const AU = {
       this.next += spb; this.step++;
     }
   },
+  // Aboiement : grondement de gorge (dents de scie + souffle) saturé, passé dans deux résonances
+  // qui s'ouvrent puis se referment comme une gueule. La musique s'efface un instant.
+  ouaf(t, k = 1, voix = COATS[SAVE.coat]?.voix || 1) {
+    const c = this.ctx, v = voix * k, D = .23, src = c.createGain(), sat = c.createWaveShaper(), g = c.createGain();
+    sat.curve = this.courbe ||= Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * 3.2));
+    for (const [r, vol] of [[1, .6], [1.51, .22]]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(150 * v * r, t); o.frequency.exponentialRampToValueAtTime(330 * v * r, t + .045); o.frequency.exponentialRampToValueAtTime(115 * v * r, t + D); const w = c.createGain(); w.gain.value = vol; o.connect(w).connect(src); o.start(t); o.stop(t + D + .03); }
+    const n = c.createBufferSource(), ng = c.createGain(); n.buffer = this.noiseBuf; ng.gain.setValueAtTime(.55, t); ng.gain.exponentialRampToValueAtTime(.05, t + D); n.connect(ng).connect(src); n.start(t); n.stop(t + D + .03);
+    src.connect(sat);
+    for (const [f0, f1, f2, q, vol] of [[420, 820, 380, 2.2, 1.5], [1100, 1750, 900, 3, 1.1], [2600, 3000, 2200, 2, .35]]) { const b = c.createBiquadFilter(), w = c.createGain(), e = Math.sqrt(v); b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(f0 * e, t); b.frequency.exponentialRampToValueAtTime(f1 * e, t + .05); b.frequency.exponentialRampToValueAtTime(f2 * e, t + D); w.gain.value = vol; sat.connect(b).connect(w).connect(g); }
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.75, t + .012); g.gain.setValueAtTime(.75, t + .07); g.gain.exponentialRampToValueAtTime(.001, t + D + .02); g.connect(this.master);
+    if (SAVE.musique) { const m = this.mus.gain; m.cancelScheduledValues(t); m.setTargetAtTime(.08, t, .015); m.setTargetAtTime(.3, t + .3, .12); }
+  },
   play(n, a = 0) {
     const c = this.ctx; if (!c || c.state !== 'running') return; const t = c.currentTime;
     switch (n) {
@@ -4832,7 +4844,8 @@ const AU = {
       case 'saut': this.note(260, t, .2, 'triangle', .35, null, 620); break;
       case 'glisse': this.noise(t, .32, .3, 900, 1, 'bandpass', null, 350); break;
       case 'voie': this.noise(t, .1, .13, 1700, 1.2, 'bandpass', null, 900); break;
-      case 'ouaf': for (const d of [0, a ? .2 : -1]) if (d >= 0) { this.note(420, t + d, .13, 'sawtooth', .3, null, 170); this.note(620, t + d, .09, 'square', .14, null, 230); this.noise(t + d, .08, .3, 1100, 2); } break;
+      case 'molosse': this.ouaf(t, 1, .62); this.ouaf(t + .3, .95, .62); break;
+      case 'ouaf': this.ouaf(t, 1); if (a) this.ouaf(t + .27, .94); break;
       case 'choc': this.noise(t, .35, .8, 320, .7, 'lowpass'); this.note(170, t, .3, 'sine', .8, null, 42); this.note(900, t + .1, .35, 'sawtooth', .12, null, 330); break;
       case 'bonus': [0, 4, 7, 12, 16].forEach((s, i) => this.note(523 * 2 ** (s / 12), t + i * .055, .2, 'triangle', .33)); break;
       case 'lettre': [0, 7, 12].forEach((s, i) => this.note(784 * 2 ** (s / 12), t + i * .07, .25, 'square', .12)); break;
@@ -5292,7 +5305,7 @@ const ondes = [0, 1, 2].map(() => { const m = new THREE.Mesh(torGeo(1, .045, TAU
 const chaseM = new THREE.Mesh(GEO('molosse:#8f8fa3'), MAT); chaseM.scale.setScalar(.74); chaseM.rotation.y = Math.PI; chaseM.castShadow = true; chaseM.visible = false; scene.add(chaseM);
 function poursuite(adv) {
   const w = Math.floor(G.D / BIOME_LEN), loc = G.D - w * BIOME_LEN;
-  if (!G.chase && w % 2 === 1 && G.chW !== w && loc > 30 && loc < 130 && G.sup <= 0 && G.plat <= 0) { G.chW = w; G.chase = { d0: G.D, d1: w * BIOME_LEN + 285, gap: .8 }; chaseM.visible = true; chaseM.position.set(G.x, 0, 11); AU.play('ouaf', 1); toast('Le molosse te course !', 'aie'); buzz([40, 40, 40]); }
+  if (!G.chase && w % 2 === 1 && G.chW !== w && loc > 30 && loc < 130 && G.sup <= 0 && G.plat <= 0) { G.chW = w; G.chase = { d0: G.D, d1: w * BIOME_LEN + 285, gap: .8 }; chaseM.visible = true; chaseM.position.set(G.x, 0, 11); AU.play('molosse'); toast('Le molosse te course !', 'aie'); buzz([40, 40, 40]); }
   const c = G.chase; if (!c) return;
   c.gap -= MD().chasse * adv / (c.d1 - c.d0);
   if (c.gap <= 0) { if (G.inv > 0) c.gap = .05; else if (G.pw.bulle > 0) { G.pw.bulle = 0; c.gap = .6; AU.play('pop'); toast('Sauvé par la bulle', 'frole'); } else { G.cause = 'molosse'; G.chase = null; crash(); return; } }
