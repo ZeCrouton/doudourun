@@ -4922,9 +4922,9 @@ const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(SAVE)); }
 // en0, en1 : fatigue de départ (points par 100 m) et hausse par km | choc : durée (s) pendant laquelle un 2e choc de côté est fatal | chasse : ardeur du molosse
 // tir : délai pour voir venir les déchets du camion | os : multiplicateur des os gagnés
 const MODES = {
-  facile: { nom: 'Facile', txt: 'Plus lent et moins fatigant', v0: 12.5, v1: 9.5, ecart: 1.2, dens0: 0, dens: 5000, densMax: .6, en0: 26, en1: 2.5, choc: 2.5, chasse: .5, tir: 1.2, os: 1 },
-  normal: { nom: 'Normal', txt: 'Le jeu comme il est prévu', v0: 15, v1: 16, ecart: 1, dens0: 0, dens: 2600, densMax: 1, en0: 32, en1: 3.2, choc: 5, chasse: .72, tir: 1, os: 1 },
-  marteau: { nom: 'Marteau pilon !', txt: 'Vite et serré, os doublés', v0: 19, v1: 18, ecart: .84, dens0: .45, dens: 2200, densMax: 1.15, en0: 36, en1: 4, choc: 12, chasse: .92, tir: .86, os: 2 },
+  facile: { nom: 'Facile', txt: 'Plus lent et moins fatigant', v0: 12.5, v1: 9.5, ecart: 1.2, dens0: 0, dens: 5000, densMax: .6, en0: 62, en1: 8, choc: 2.5, chasse: .5, tir: 1.2, os: 1 },
+  normal: { nom: 'Normal', txt: 'Le jeu comme il est prévu', v0: 15, v1: 16, ecart: 1, dens0: 0, dens: 2600, densMax: 1, en0: 74, en1: 9, choc: 5, chasse: .72, tir: 1, os: 1 },
+  marteau: { nom: 'Marteau pilon !', txt: 'Vite et serré, os doublés', v0: 19, v1: 18, ecart: .84, dens0: .45, dens: 2200, densMax: 1.15, en0: 80, en1: 11, choc: 12, chasse: .92, tir: .86, os: 2 },
 };
 const MD = () => G.defi ? MODES.normal : MODES[SAVE.mode] || MODES.normal;   // le défi du jour est le même pour tous
 const densite = (d) => { const m = MD(); return clamp(m.dens0 + d / m.dens, 0, m.densMax); };
@@ -5230,6 +5230,7 @@ function genBoss(w) {
     boneLine(lane, nx, last + sp * .25, d - (act === 'low' ? 4 : 1)); addItem('balle', n === 0 || RNG() < .65 ? nx : pick([0, 1, 2]), d - sp * .55, 1);
     trace(d, nx, act); rows.push(d); last = d; lane = nx; n++; G.boss.d1 = d; d += sp * lerp(1.18, .95, Math.min(1, diff)) * MD().ecart;
   }
+  addItem('gamelle', lane, last + sp * .32, .55);             // ration garantie après le camion, zone pauvre en os
   g.lane = lane; g.d = Math.max(last + sp * .5, z0 + 150); g.busy.fill(0); g.n++;
 }
 const speedAt = (d) => MD().v0 + MD().v1 * (1 - Math.exp(-d / 2400));
@@ -5292,10 +5293,10 @@ function crash() { G.state = 'ko'; G.koT = 1.25; G.vy = 8; G.slide = 0; G.shake 
 // ---------- Énergie ----------
 // La jauge (0 à 100) baisse en continu, de plus en plus vite avec la distance.
 // Seuls les os, les gamelles et le mode Super Doudou la remontent.
-// La dépense est comptée par 100 m, comme les os : le parcours en offre environ 39 points par 100 m
-// dans tous les modes. « en0 » est donc directement la part d'os à ne pas rater, « en1 » sa hausse par km.
-const EN = { os: 1.1, dore: 5, gamelle: 35, bonus: 5, choc: 10, panne: 2.4, vol: 9 };
-const drain = (D, v = G.speed) => (MD().en0 + MD().en1 * D / 1000) * v / 100 * (1 - niv('endurance') * .03);
+// La dépense est comptée par 100 m, comme les os : le parcours en offre environ 85 points par 100 m.
+// La jauge vaut 100 : sans os, elle est vide en une dizaine de secondes. « en1 » : hausse par km.
+const EN = { os: 2.5, dore: 8, gamelle: 35, bonus: 5, choc: 15, panne: 2.4, vol: 9 };
+const drain = (D, v = G.speed) => (MD().en0 + MD().en1 * D / 1000) * v / 100 * (1 - niv('endurance') * .02);
 function feed(v) { if (G.plat > 0) { G.plat = 0; v += Math.max(0, 14 - G.pannes * 4); toast('Ouf !', 'bonus'); } G.en = Math.min(100, G.en + v); if (G.en > 35) G.faim = false; }
 function fatigue(dt) {
   if (G.sup > 0) { G.en = Math.min(100, G.en + EN.vol * dt); return; }
