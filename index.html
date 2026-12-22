@@ -5125,6 +5125,7 @@ function addObs(name, kind, lane, d, extra = {}) {
   m.position.x = o.x; obs.push(o); return o;
 }
 const addBone = (x, y, d, gold = false) => bones.push({ x, y, d, gold, ph: d * .4 });
+const addMini = (x, y, d) => bones.push({ x, y, d, gold: false, mini: true, ph: d * .4 });   // petit os : des points, presque pas d'énergie
 function addItem(type, lane, d, y = 1.1, extra = null) {
   let m; const mk = (n) => { const g = new THREE.Group(), a = new THREE.Mesh(GEO(n), MAT); a.scale.setScalar(1.45); a.castShadow = true; g.add(a); return g; };
   if (type.length === 1) m = medal(type, '#e8343f'); else m = type === 'double' ? medal('×2', '#8a5ce0') : mk(type === 'album' ? 'ob:' + extra : type);
@@ -5174,9 +5175,11 @@ function genRow() {
     else if (r < .66 + diff * .3 && g.n > 6 && l !== prev) { addObs(B.mov, 'mov', l, d); g.busy[l] = d + 24; }
     else if (r > .93 && l !== prev && g.n > 6) { addObs(B.long, 'long', l, d - 2); g.busy[l] = d + 15; }
   }
-  // Os : en petits paquets espacés, le plus souvent à l'écart du chemin sûr. Entre deux, la jauge descend.
+  // Gros os : en paquets espacés, le plus souvent à l'écart du chemin sûr. Ce sont eux qui nourrissent.
+  // Petits os : une traînée presque continue qui guide sur le chemin sûr et remplit la piste.
   if (forced) boneLine(prev, next, g.d + gap * .3, d - (act === 'none' ? -1 : 4));
   else if (d > g.pkD) { paquet(prev, next, act, g.d, gap, sp); g.pkD = d + MD().pk * rnd(.8, 1.2); }
+  else trainee(prev, next, act, g.d, gap, sp);
   // Gamelle : une grosse ration, mais toujours en dehors du chemin des os
   if (d > g.bowlD && !forced) { const l = pick([0, 1, 2].filter((v) => v !== prev && v !== next && free(v, g.d - 2) && Math.abs(v - prev) < 2)); if (l !== undefined) { addItem('gamelle', l, g.d + gap * .45, .55); g.bowlD = d + rnd(330, 480); } }
   // Lettres et bonus
@@ -5198,6 +5201,11 @@ function paquet(prev, next, act, d0, gap, sp) {
   if (act === 'none' && gap / sp > .95 && r > .7) { arc(l, d0 + gap * .52, 1.7); trace(d0 + gap * .52, l, 'low'); return; }
   for (let i = 0; i < 5; i++) addBone(LANES[l], .55, a + i * pas); trace(a + 4 * pas - .6, l, 'none');
 }
+function trainee(a, b, act, d0, gap, sp) {
+  const d = d0 + gap, s = d0 + gap * .3, e = act === 'none' ? d - 1 : d - Math.max(3.5, sp * .24), pas = Math.max(2.3, sp * .13);
+  for (let c = s; c <= e; c += pas) addMini(lerp(LANES[a], LANES[b], smooth((c - s) / Math.max(1, e - s) * 1.5 - .1)), .5, c);
+  if (act !== 'none') for (let i = -1; i <= 1; i++) addMini(LANES[b], act === 'low' ? 2.3 - Math.abs(i) * .35 : .4, d + i * sp * .1);
+}
 function boneLine(a, b, d0, d1) { for (let d = d0; d <= d1; d += 1.9) addBone(lerp(LANES[a], LANES[b], smooth((d - d0) / Math.max(1, d1 - d0) * 1.5 - .1)), .55, d); }
 const trace = (d, lane, act) => { if (window.__chemin) window.__chemin.push({ d, lane, act }); };   // utilisé par les tests automatiques
 
@@ -5217,6 +5225,7 @@ function genFork(w) {
   trace(s0, g.lane, 'none'); for (const l of [0, 2]) for (let i = 0; i < 2; i++) addBone(LANES[l], .55, s - 7 + i * 2);
   for (let i = 0; i < 7; i++) addObs('median', 'median', 1, s + 6 + i * 12, { name: 'median:' + bi });
   for (let i = 0; i < 5; i++) addBone(LANES[calm], .55, s + 24 + i * 1.7);
+  for (let c = s + 4; c < s + L - 4; c += Math.max(2.6, sp * .15)) if ((c < s + 21 || c > s + 34) && Math.abs(c - s - 46) > sp * .25) addMini(LANES[calm], .5, c);
   addObs(pick(B.low), 'low', calm, s + 46);
   trace(s, window.__risque ? risk : calm, 'none'); if (!window.__risque) trace(s + 46, calm, 'low');
   let k = RNG() < .5;
@@ -5232,7 +5241,7 @@ function genBoss(w) {
     const o = [lane - 1, lane + 1].filter((l) => l >= 0 && l < 3), nx = RNG() < .75 ? pick(o) : lane, act = RNG() < .2 + diff * .25 ? 'low' : 'none';
     if (act === 'low') addObs(pick(['sac', 'poubelles']), 'low', nx, d, { jet: true });
     for (let l = 0; l < 3; l++) if (l !== nx && (l === lane || RNG() < .45 + diff * .4)) { const t = RNG() < .55; addObs(t ? 'frigo' : pick(['sac', 'poubelles']), t ? 'tall' : 'low', l, d, { jet: true }); }
-    if (n % 3 === 1) for (let i = 0; i < 5; i++) addBone(LANES[nx], .55, last + sp * .3 + i * 1.6); addItem('balle', n === 0 || RNG() < .65 ? nx : pick([0, 1, 2]), d - sp * .55, 1);
+    if (n % 3 === 1) for (let i = 0; i < 5; i++) addBone(LANES[nx], .55, last + sp * .3 + i * 1.6); else trainee(lane, nx, act, last, d - last, sp); addItem('balle', n === 0 || RNG() < .65 ? nx : pick([0, 1, 2]), d - sp * .55, 1);
     trace(d, nx, act); rows.push(d); last = d; lane = nx; n++; G.boss.d1 = d; d += sp * lerp(1.18, .95, Math.min(1, diff)) * MD().ecart;
   }
   addItem('gamelle', lane, last + sp * .32, .55);             // ration garantie après le camion, zone pauvre en os
@@ -5300,7 +5309,7 @@ function crash() { G.state = 'ko'; G.koT = 1.25; G.vy = 8; G.slide = 0; G.shake 
 // Seuls les os, les gamelles et le mode Super Doudou la remontent.
 // La dépense est comptée par 100 m, comme les os : chaque paquet rend 45 points.
 // La jauge vaut 100 : sans os, elle est vide en une dizaine de secondes. « en1 » : hausse par km.
-const EN = { os: 9, dore: 10, gamelle: 45, bonus: 8, choc: 15, panne: 2.4, vol: 6 };
+const EN = { os: 9, mini: .6, dore: 10, gamelle: 45, bonus: 8, choc: 15, panne: 2.4, vol: 6 };
 const drain = (D, v = G.speed) => (MD().en0 + MD().en1 * D / 1000) * v / 100 * (1 - niv('endurance') * .02);
 function feed(v) { if (G.plat > 0) { G.plat = 0; v += Math.max(0, 14 - G.pannes * 4); toast('Ouf !', 'bonus'); } G.en = Math.min(100, G.en + v); if (G.en > 35) G.faim = false; }
 function fatigue(dt) {
@@ -5487,7 +5496,7 @@ function step(dt) {
     let z = b.d - G.D;
     if (mag && z < 13 && z > -1 && Math.abs(b.y - G.y) < (sup ? 2.5 : 6)) { const k = 1 - Math.exp(-(sup ? 6 : 10) * dt); b.x = lerp(b.x, G.x, k); b.y = lerp(b.y, G.y + .7, k); b.d = lerp(b.d, G.D, k * .6); z = b.d - G.D; }
     if (Math.abs(z) < .95 && Math.abs(b.x - G.x) < .95 && b.y - G.y < 1.75 && b.y - G.y > -.7) {
-      b.dead = true; const v = b.gold ? 15 : 5; feed(b.gold ? EN.dore : EN.os); G.os += v * MD().os; G.st.os += v; mission('os', v); if (G.chase) G.chase.gap = Math.min(1, G.chase.gap + .004 * v); addCombo(b.gold ? 6 : 4); G.score += 10 * v * gain(); AU.play('os', G.combo); burst(b.x, b.y, -.2, b.gold ? 14 : 4, b.gold ? ['#ffd23f', '#fff2a8'] : ['#fff6dc', '#ffe08a'], { v: 2.6, s: .07, L: .35, g: 4 });
+      b.dead = true; const v = b.gold ? 15 : b.mini ? 1 : 5; feed(b.gold ? EN.dore : b.mini ? EN.mini : EN.os); G.os += v * MD().os; G.st.os += v; mission('os', v); if (G.chase && !b.mini) G.chase.gap = Math.min(1, G.chase.gap + .004 * v); addCombo(b.gold ? 6 : b.mini ? 1 : 4); G.score += 10 * v * gain(); AU.play('os', G.combo); burst(b.x, b.y, -.2, b.gold ? 14 : 4, b.gold ? ['#ffd23f', '#fff2a8'] : b.mini ? ['#fff6dc', '#ffe08a'] : ['#d8f53a', '#ffffff'], { v: 2.6, s: .07, L: .35, g: 4 });
     }
   }
   for (const it of items) { if (it.type === 'L' && it.d - G.D < VIEW * .8 && !it.k) { it.k = 1; } if (!it.dead && Math.abs(it.d - G.D) < 1 && Math.abs(it.x - G.x) < 1.1 && Math.abs(it.y - G.y - .7) < 1.5) { if (it.type === 'L' && G.letters >= 6) continue; takeItem(it); } }
@@ -5517,7 +5526,7 @@ function draw(dt) {
     if (o.kind === 'mov' && o.name === 'car') o.m.position.y = Math.sin(t * 22) * .012;
   }
   let n = 0;
-  for (const b of bones) { const z = G.D - b.d; if (z < -VIEW + 30 || n >= NB) continue; const s = b.gold ? 1.55 : 1.05; _e.set(0, t * 2.6 + b.ph, .5); _q.setFromEuler(_e); boneMesh.setMatrixAt(n, _m.compose(_p.set(b.x, b.y + Math.sin(t * 3 + b.ph) * .05, z), _q, _s.set(s, s, s))); boneMesh.setColorAt(n, col(b.gold ? '#ffb41f' : BIOMES[biomeAt(b.d)].id === 'neige' ? '#ffcf70' : '#ffffff')); n++; }
+  for (const b of bones) { const z = G.D - b.d; if (z < -VIEW + 30 || n >= NB) continue; const s = b.gold ? 1.55 : b.mini ? .72 : 1.5; _e.set(0, t * 2.6 + b.ph, .5); _q.setFromEuler(_e); boneMesh.setMatrixAt(n, _m.compose(_p.set(b.x, b.y + Math.sin(t * 3 + b.ph) * .05, z), _q, _s.set(s, s, s))); boneMesh.setColorAt(n, col(b.gold ? '#ffb41f' : !b.mini ? '#c8f02c' : BIOMES[biomeAt(b.d)].id === 'neige' ? '#ffcf70' : '#ffffff')); n++; }
   boneMesh.count = n; boneMesh.instanceMatrix.needsUpdate = true; boneMesh.instanceColor.needsUpdate = true;
   for (const it of items) {
     if (it.type === 'L' && it.shown !== G.letters && G.letters < 6) { it.shown = G.letters; const nm = medal(LETTERS[G.letters], '#e8343f'); scene.remove(it.m); nm.position.x = it.x; it.m = nm; scene.add(nm); }
