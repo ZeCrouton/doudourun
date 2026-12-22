@@ -76,6 +76,11 @@ svg{display:block;width:1em;height:1em;fill:currentColor}
 #lettres{display:flex;justify-content:center;gap:5px;margin-top:12px;font-size:21px}
 #lettres span{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgba(36,26,77,.38);color:rgba(255,255,255,.65);transition:transform .25s cubic-bezier(.3,2.2,.5,1)}
 #lettres .on{background:var(--or);color:var(--encre);transform:scale(1.12)}#lettres.plein .on{background:var(--balle)}
+#poursuite{--g:.8;--cp:var(--balle);position:relative;width:min(290px,88%);height:32px;margin:12px auto 0}
+#poursuite::before{content:"";position:absolute;inset:9px 14px;border-radius:7px;background:linear-gradient(90deg,var(--cp),var(--cp)) no-repeat 4px 50%/calc((100% - 8px)*(1 - var(--g))) 6px,var(--encre)}
+#poursuite svg{position:absolute;top:-3px;width:38px;height:38px;filter:drop-shadow(0 2px 0 var(--encre))}#poursuite .dd{right:-5px}#poursuite .mo{left:calc((100% - 66px)*(1 - var(--g)))}
+#poursuite.moyen{--cp:#ffb52e}#poursuite.pres{--cp:#ff5a5a}#poursuite.pres .mo{animation:faim .22s infinite alternate}#poursuite.recul .mo{transform:scale(1.3) rotate(-14deg)}
+#b-ouaf.vite{animation:vite .38s infinite alternate}#b-ouaf.vite span{background:#ff5a5a;color:#fff}@keyframes vite{to{transform:scale(1.16)}}
 #bonus{position:absolute;left:calc(18px + var(--sl));top:calc(184px + var(--st));display:grid;gap:9px}
 #bonus div{--p:1;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--p)*1turn),rgba(36,26,77,.35) 0)}#bonus svg{width:38px;height:38px;padding:7px;border-radius:50%;background:#fff;color:var(--c)}
 #toast{position:fixed;left:50%;top:29%;translate:-50% -50%;width:max-content;max-width:92vw;text-align:center;font-size:clamp(30px,8.6vw,52px);line-height:1;color:#fff;-webkit-text-stroke:.2em var(--encre);paint-order:stroke fill;opacity:0;pointer-events:none}
@@ -113,7 +118,7 @@ svg{display:block;width:1em;height:1em;fill:currentColor}
 @media (max-height:800px) and (max-aspect-ratio:1/1){.bas .missions li:nth-child(n+2){display:none}}
 @media (max-height:700px) and (max-aspect-ratio:1/1){.bas .missions{display:none}}
 @media (max-height:520px){.bas{gap:7px}#b-defi{min-height:44px}.modes button{min-height:38px}.bas p{font-size:14px}}
-@media (prefers-reduced-motion:reduce){#energie.bas{animation:none}#toast.on{animation-duration:1.4s;animation-name:fondu}@keyframes fondu{0%,100%{opacity:0}15%,80%{opacity:1}}}
+@media (prefers-reduced-motion:reduce){#energie.bas,#poursuite.pres .mo,#b-ouaf.vite{animation:none}#toast.on{animation-duration:1.4s;animation-name:fondu}@keyframes fondu{0%,100%{opacity:0}15%,80%{opacity:1}}}
 
 </style>
 </head>
@@ -130,6 +135,7 @@ svg{display:block;width:1em;height:1em;fill:currentColor}
   <div class="centre">
   <div id="energie" role="img" aria-label="Énergie de Doudou"><svg><use href="#i-super"/></svg><div><i></i></div></div>
   <div id="lettres" aria-hidden="true"><span>D</span><span>O</span><span>U</span><span>D</span><span>O</span><span>U</span></div>
+  <div id="poursuite" role="img" aria-label="Distance du molosse" hidden><svg class="dd"><use href="#i-doudou"/></svg><svg class="mo"><use href="#i-molosse"/></svg></div>
   </div>
   <div id="bonus">
     <div id="p-super" style="--c:#ff7a3a" hidden><svg><use href="#i-super"/></svg></div>
@@ -185,6 +191,8 @@ svg{display:block;width:1em;height:1em;fill:currentColor}
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-os" viewBox="0 0 24 24"><path d="M7.2 3.2a3 3 0 0 0-2.7 3.7A3 3 0 1 0 7 12.2l5 5a3 3 0 1 0 5.3 2.5 3 3 0 1 0 2.5-5.4 3 3 0 0 0-3-.9l-5.2-5.2A3 3 0 0 0 7.2 3.2z" transform="rotate(8 12 12)"/></symbol>
+<symbol id="i-doudou" viewBox="0 0 24 24"><path d="M4.500 5.500Q1.500 8 3 13l3-2zM19.500 5.500q3 2.500 1.500 7.500l-3-2z" fill="#2b1a16"/><circle cx="12" cy="11.500" r="8" fill="#b06a30"/><path d="M11 3.600h2l.8 7h-3.600z" fill="#fff"/><ellipse cx="12" cy="15.500" rx="5" ry="4" fill="#2b1a16"/><ellipse cx="12" cy="13.300" rx="1.700" ry="1.100" fill="#000"/><path d="M10.500 17h3v2.500a1.500 1.500 0 0 1-3 0z" fill="#ff7f96"/><circle cx="8.700" cy="10" r="1.500" fill="#fff"/><circle cx="15.300" cy="10" r="1.500" fill="#fff"/><circle cx="9" cy="10" r=".8"/><circle cx="15" cy="10" r=".8"/></symbol>
+<symbol id="i-molosse" viewBox="0 0 24 24"><path d="M4 3l5 3-5 4zM20 3l-5 3 5 4z" fill="#5d5d70"/><ellipse cx="12" cy="12" rx="9.500" ry="8.500" fill="#8f8fa3"/><ellipse cx="12" cy="16" rx="7" ry="4.500" fill="#d9d9e4"/><ellipse cx="12" cy="13" rx="2.200" ry="1.400" fill="#1c1924"/><path d="M7.500 17.500h9" stroke="#1c1924" stroke-width="1.200"/><path d="M8 17.500l1-2.500 1 2.500zM14 17.500l1-2.500 1 2.500z" fill="#fff"/><circle cx="8.300" cy="10" r="1.600" fill="#fff"/><circle cx="15.700" cy="10" r="1.600" fill="#fff"/><circle cx="8.700" cy="10.200" r=".8" fill="#e8343f"/><circle cx="15.300" cy="10.200" r=".8" fill="#e8343f"/><path d="M5.500 7l4.500 2M18.500 7L14 9" stroke="#1c1924" stroke-width="1.500" stroke-linecap="round"/></symbol>
 <symbol id="i-pause" viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="2"/><rect x="14" y="4" width="5" height="16" rx="2"/></symbol>
 <symbol id="i-retour" viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-installer" viewBox="0 0 24 24"><path d="M12 3v11M7 9.500l5 5 5-5M4 20h16" fill="none" stroke="currentColor" stroke-width="3.400" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -4897,6 +4905,7 @@ const AU = {
       case 'faim': for (const d of [0, .16]) this.note(330, t + d, .11, 'triangle', .3, null, 260); break;
       case 'plat': [0, .26, .52].forEach((d, i) => this.note([392, 349, 311][i], t + d, .24, 'sawtooth', .13)); this.note(277, t + .78, .9, 'sawtooth', .15, null, 130); break;
       case 'miam': for (const d of [0, .09, .18]) this.noise(t + d, .05, .4, 1500, 3); this.note(523, t + .2, .2, 'triangle', .3, null, 880); break;
+      case 'couine': this.note(900, t, .13, 'triangle', .3, null, 1500); this.note(1300, t + .14, .2, 'triangle', .26, null, 600); break;
       case 'splat': this.noise(t, .22, .5, 500, .7, 'lowpass', null, 90); this.note(150, t, .2, 'sine', .5, null, 60); this.note(180, t + .1, .32, 'triangle', .22, null, 420); break;
       case 'non': this.note(200, t, .14, 'square', .16, null, 150); break;
     }
@@ -5349,7 +5358,10 @@ function aboyer() {
   ondes.forEach((o, i) => { o.t = -i * .09; }); let n = 0;
   for (const o of obs) if ((o.name === 'chat' || o.name === 'pile') && !o.fuite && !o.dead && o.d - G.D < 36 && o.d - G.D > -1) { o.fuite = .001; o.dir = o.lane === 1 ? (Math.random() < .5 ? -1 : 1) : Math.sign(o.x); n += o.name === 'pile' ? 2 : 1; }
   if (n) { AU.play('chat'); const p = 40 * n * gain(); G.score += p; addCombo(3 * n); mission('fuites', n); toast('Ouaf ! +' + p, 'frole'); }
-  if (G.chase) G.chase.gap = Math.min(1, G.chase.gap + .3);
+  if (G.chase) { // Le molosse sursaute et perd du terrain
+    const c = G.chase; c.gap = Math.min(1, c.gap + .3); c.recul = .7; G.score += 100 * gain(); toast('Il recule !', 'super'); setTimeout(() => { if (G.chase === c) AU.play('couine'); }, 260);
+    burst(chaseM.position.x, chaseM.position.y + 1.1, chaseM.position.z - .5, 14, ['#ffffff', '#ffd23f'], { v: 4, s: .12, L: .5 });
+  }
 }
 const ondeMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .8, depthWrite: false });
 const ondes = [0, 1, 2].map(() => { const m = new THREE.Mesh(torGeo(1, .045, TAU, 28), ondeMat.clone()); m.visible = false; scene.add(m); return { m, t: 1 }; });
@@ -5360,7 +5372,7 @@ function poursuite(adv) {
   const w = Math.floor(G.D / BIOME_LEN), loc = G.D - w * BIOME_LEN;
   if (!G.chase && w % 2 === 1 && G.chW !== w && loc > 30 && loc < 130 && G.sup <= 0 && G.plat <= 0) { G.chW = w; G.chase = { d0: G.D, d1: w * BIOME_LEN + 285, gap: .8 }; chaseM.visible = true; chaseM.position.set(G.x, 0, 11); G.barkT = 0; AU.play('molosse'); toast('Le molosse ! Aboie et ramasse des os', 'aie'); buzz([40, 40, 40]); }
   const c = G.chase; if (!c) return;
-  c.gap -= MD().chasse * adv / (c.d1 - c.d0);
+  c.gap -= MD().chasse * adv / (c.d1 - c.d0); c.recul = Math.max(0, (c.recul || 0) - adv / G.speed);
   if (c.gap > .5) c.alerte = false; else if (c.gap < .3 && !c.alerte) { c.alerte = true; toast('Il te rattrape, aboie !', 'aie'); AU.play('molosse'); buzz(60); }
   if (c.gap <= 0) { if (G.inv > 0) c.gap = .05; else if (G.pw.bulle > 0) { G.pw.bulle = 0; c.gap = .6; AU.play('pop'); toast('Sauvé par la bulle', 'frole'); } else { G.cause = 'molosse'; G.chase = null; crash(); return; } }
   if (G.D > c.d1) finPoursuite(false);
@@ -5617,7 +5629,7 @@ function tick(dt) {
   bubble.visible = run && G.pw.bulle > 0; if (bubble.visible) { bubble.position.set(G.x, G.y + .8, -.1); const s = 1 + Math.sin(t * 5) * .03; bubble.scale.set(s, 1 / s, 1.15 * s); if (G.pw.bulle < 2) bubble.visible = Math.sin(t * 20) > -.2; }
   if (G.barkA > 0) { dog.head.rotation.x += Math.sin(G.barkA / .35 * Math.PI) * .5; }
   ondes.forEach((o) => { if (o.t >= 1) { o.m.visible = false; return; } o.t += dt * 2.4; const k = Math.max(0, o.t); o.m.visible = k > 0; o.m.position.set(G.x || 0, (G.y || 0) + 1.1, -1 - k * 9); o.m.scale.setScalar(.35 + k * 2.6); o.m.material.opacity = .85 * (1 - k); });
-  if (chaseM.visible) { const c = G.chase, vz = c ? 2.7 + c.gap * 3 : 16; chaseM.position.z = damp(chaseM.position.z, G.state === 'ko' && G.cause === 'molosse' ? 1.6 : vz, c ? 3 : .9, dt); chaseM.position.x = damp(chaseM.position.x, G.x, 5, dt); chaseM.position.y = floorAt(G.x, G.D, G.y) * (c ? 1 : 0) + Math.abs(Math.sin(t * 11)) * .3; chaseM.rotation.x = -Math.sin(t * 11) * .1; if (chaseM.position.z > 13 && !c) chaseM.visible = false; }
+  if (chaseM.visible) { const c = G.chase, rc = c && c.recul > 0 ? c.recul / .7 : 0, vz = c ? 2.4 + c.gap * 3.8 + rc * 1.6 : 16; chaseM.position.z = damp(chaseM.position.z, G.state === 'ko' && G.cause === 'molosse' ? 1.6 : vz, c ? (rc ? 9 : 3) : .9, dt); chaseM.position.x = damp(chaseM.position.x, G.x, 5, dt); chaseM.position.y = floorAt(G.x, G.D, G.y) * (c ? 1 : 0) + Math.abs(Math.sin(t * 11)) * .3 * (1 - rc) + Math.sin(rc * Math.PI) * .4; chaseM.rotation.x = -Math.sin(t * 11) * .1 + Math.sin(rc * Math.PI) * .45; chaseM.rotation.z = Math.sin(rc * 26) * .22 * rc; if (chaseM.position.z > 13 && !c) chaseM.visible = false; }
   if (run || G.state === 'ko' || G.state === 'plat') { camion(dt); volBalles(dt); } montreFantome(dt, t);
   updateCam(dt, t); if (run) hud();
 }
@@ -5636,6 +5648,10 @@ function hud() {
   $('medaille').style.setProperty('--p', p.toFixed(2)); $('medaille').classList.toggle('x2', G.pw.double > 0);
   const e = $('energie'), lv = G.en > 50 ? '' : G.en > 25 ? 'moyen' : 'bas'; e.style.setProperty('--e', (G.en / 100).toFixed(3)); if (e.className !== lv) e.className = lv;
   $('b-ouaf').style.setProperty('--p', (1 - G.barkT / ABOI).toFixed(3)); $('b-ouaf').classList.toggle('pret', G.barkT <= 0);
+  // Poursuite : la jauge remplace les lettres ; le bouton clignote dès qu'aboyer rapporte le recul maximal
+  const c = G.chase, m = $('poursuite'); $('b-ouaf').classList.toggle('vite', !!c && G.barkT <= 0 && c.gap <= .7);
+  if (m.hidden === !!c) { m.hidden = !c; $('lettres').style.display = c ? 'none' : ''; }
+  if (c) { m.style.setProperty('--g', clamp(c.gap, 0, 1).toFixed(3)); const k = (c.gap < .3 ? 'pres' : c.gap < .6 ? 'moyen' : '') + (c.recul > 0 ? ' recul' : ''); if (m.className !== k) m.className = k; }
   for (const k of ['aimant', 'bulle', 'double', 'super']) { const v = k === 'super' ? G.sup : G.pw[k], e = $('p-' + k), on = v > 0; if (e.hidden === on) e.hidden = !on; if (on) e.style.setProperty('--p', clamp(v / duree(k), 0, 1).toFixed(3)); }
 }
 function hudLetters() { [...$('lettres').children].forEach((e, i) => e.classList.toggle('on', i < G.letters)); $('lettres').classList.toggle('plein', G.letters === 6); }
