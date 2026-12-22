@@ -4916,10 +4916,19 @@ const AU = {
 // 5. SAUVEGARDE ET RENDU
 // =====================================================================
 const KEY = 'doudou_run_v2';
+// Remise à zéro générale : augmenter SAISON efface une seule fois, chez chaque joueur, la progression
+// (records, os, achats, bonus, album, missions, défi). Les réglages et le tutoriel sont conservés.
+const SAISON = 1; let remisAZero = false;
+function charger() {
+  let v = null; try { v = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* sauvegarde illisible */ }
+  if (!v || (v.saison || 0) >= SAISON) return v || {};
+  remisAZero = true; try { localStorage.removeItem(KEY + '_fantome'); } catch (e) { /* stockage bloqué */ }
+  const g = {}; for (const k of ['son', 'musique', 'tuto', 'tutoB', 'mode']) if (k in v) g[k] = v[k]; return g;
+}
 const SAVE = Object.assign({
   os: 0, best: 0, bestD: 0, coat: 'boxer', hat: 'rien', coats: ['boxer', 'caramel'], hats: ['rien'],
   up: { aimant: 0, bulle: 0, double: 0, super: 0, endurance: 0 }, album: {}, defi: null, tutoB: false, son: true, musique: true, tuto: false, mis: null, etoiles: 0,
-}, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })());
+}, charger(), { saison: SAISON });
 // Sauvegardes d'avant le boxer : il devient le Doudou par défaut, le reste est conservé
 if (!SAVE.coats.includes('boxer')) { SAVE.coats.unshift('boxer'); if (SAVE.coat === 'caramel') SAVE.coat = 'boxer'; }
 SAVE.up.endurance ??= 0;
@@ -5772,7 +5781,7 @@ if (enLigne && 'serviceWorker' in navigator) navigator.serviceWorker.register('s
 // ---------- Démarrage ----------
 (async () => {
   try { await Promise.all([document.fonts.load('40px "Lilita One"', 'DOUDOU'), document.fonts.load('800 16px Nunito', 'a')]); } catch (e) { /* police de secours */ }
-  AU.init(); resize(); resetRun(); toggles(); menu(); updateSegs(); requestAnimationFrame(frame); $('charge').classList.add('ok'); setTimeout(() => $('charge').remove(), 500);
+  AU.init(); resize(); resetRun(); toggles(); menu(); updateSegs(); requestAnimationFrame(frame); $('charge').classList.add('ok'); if (remisAZero) hint('Les compteurs sont remis à zéro pour tous. À toi de jouer !', 7000); setTimeout(() => $('charge').remove(), 500);
   // Prépare les autres mondes pendant le menu, sans bloquer
   const jobs = []; for (let b = 0; b < 5; b++) for (let v = 0; v < 4; v++) jobs.push([b, v]); const names = new Set(); for (const b of Object.values(byBiome)) for (const n of [...b.low, ...b.high, ...b.tall, b.long]) names.add(withColor(n)); for (const n of ['sac', 'frigo', 'poubelles', 'gamelle', 'balle', 'portail', ...CAT_COL.flat().flatMap((c) => ['chat:' + c, 'pile:' + c]), ...[0, 1, 2, 3, 4].map((i) => 'median:' + i)]) names.add(n);
   const idle = () => { if (jobs.length) buildSegment(...jobs.shift()); else { const n = names.values().next().value; if (!n) return; names.delete(n); GEO(n); } setTimeout(idle, G.state === 'run' ? 120 : 25); }; setTimeout(idle, 300);
