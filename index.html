@@ -4918,13 +4918,13 @@ SAVE.records ??= { facile: 0, normal: SAVE.best || 0, marteau: 0 };   // un reco
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch (e) { /* navigation privée : partie non sauvegardée */ } };
 
 // ---------- Difficulté ----------
-// v0, v1 : vitesse de départ et maximale | ecart : distance entre les obstacles | dens : densité
+// v0, acc, vmax : vitesse de départ, hausse par km et plafond | ecart : distance entre les obstacles | dens : densité
 // en0, en1 : fatigue de départ (points par 100 m) et hausse par km | pk : distance moyenne entre deux paquets d'os | choc : durée (s) pendant laquelle un 2e choc de côté est fatal | chasse : ardeur du molosse
 // tir : délai pour voir venir les déchets du camion | os : multiplicateur des os gagnés
 const MODES = {
-  facile: { nom: 'Facile', txt: 'Plus lent et moins fatigant', v0: 12.5, v1: 9.5, ecart: 1.2, dens0: 0, dens: 5000, densMax: .6, pk: 72, en0: 52, en1: 6, choc: 2.5, chasse: 1, tir: 1.2, os: 1 },
-  normal: { nom: 'Normal', txt: 'Le jeu comme il est prévu', v0: 15, v1: 16, ecart: 1, dens0: 0, dens: 2600, densMax: 1, pk: 88, en0: 65, en1: 7, choc: 5, chasse: 1.25, tir: 1, os: 1 },
-  marteau: { nom: 'Marteau pilon !', txt: 'Vite et serré, os doublés', v0: 19, v1: 18, ecart: .84, dens0: .45, dens: 2200, densMax: 1.15, pk: 94, en0: 65, en1: 8, choc: 12, chasse: 1.5, tir: .86, os: 2 },
+  facile: { nom: 'Facile', txt: 'Plus lent et moins fatigant', v0: 12.5, acc: 3, vmax: 30, ecart: 1.2, dens0: 0, dens: 5000, densMax: .6, pk: 72, en0: 52, en1: 6, choc: 2.5, chasse: 1, tir: 1.2, os: 1 },
+  normal: { nom: 'Normal', txt: 'Le jeu comme il est prévu', v0: 15, acc: 5, vmax: 40, ecart: 1, dens0: 0, dens: 2600, densMax: 1, pk: 88, en0: 65, en1: 7, choc: 5, chasse: 1.25, tir: 1, os: 1 },
+  marteau: { nom: 'Marteau pilon !', txt: 'Vite et serré, os doublés', v0: 19, acc: 6, vmax: 44, ecart: .84, dens0: .45, dens: 2200, densMax: 1.15, pk: 94, en0: 65, en1: 8, choc: 12, chasse: 1.5, tir: .86, os: 2 },
 };
 const MD = () => G.defi ? MODES.normal : MODES[SAVE.mode] || MODES.normal;   // le défi du jour est le même pour tous
 const densite = (d) => { const m = MD(); return clamp(m.dens0 + d / m.dens, 0, m.densMax); };
@@ -5238,7 +5238,7 @@ function genBoss(w) {
   addItem('gamelle', lane, last + sp * .32, .55);             // ration garantie après le camion, zone pauvre en os
   g.lane = lane; g.d = Math.max(last + sp * .5, z0 + 150); g.busy.fill(0); g.n++;
 }
-const speedAt = (d) => MD().v0 + MD().v1 * (1 - Math.exp(-d / 2400));
+const speedAt = (d) => Math.min(MD().vmax, MD().v0 + MD().acc * d / 1000);
 
 // =====================================================================
 // 7. COMMANDES
@@ -5443,7 +5443,7 @@ function step(dt) {
   const sup = G.sup > 0; G.speed = damp(G.speed, speedAt(G.D) * (sup ? 1.35 : 1) * (1 - .6 * clamp(G.plat / EN.panne, 0, 1)), 3, dt);
   const adv = G.speed * dt; G.D += adv; G.score += adv * gain();
   RNG = G.rng; while (G.gen.d < G.D + VIEW - 10) genRow(); RNG = Math.random; releve(dt);
-  G.barkT = Math.max(0, G.barkT - dt); G.barkA = Math.max(0, G.barkA - dt); poursuite(adv); if (G.state !== 'run') return;
+  G.barkT = Math.max(0, G.barkT - dt * (G.chase ? Math.max(1, G.speed / 18) : 1)); G.barkA = Math.max(0, G.barkA - dt); poursuite(adv); if (G.state !== 'run') return;
   // Couloirs
   const px = G.x, tx = LANES[G.lane]; const sp = 11 + G.speed * .35; G.x += clamp(tx - G.x, -sp * dt, sp * dt); G.vx = (G.x - px) / dt;
   // Saut, chute, glissade
