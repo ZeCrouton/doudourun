@@ -134,6 +134,7 @@ svg{display:block;width:1em;height:1em;fill:currentColor}
 @media (max-height:520px){.bas{gap:7px}#b-defi{min-height:44px}.modes button{min-height:38px}.bas p{font-size:14px}}
 @media (prefers-reduced-motion:reduce){#energie.bas,#poursuite.pres .mo,#b-ouaf.vite,#b-ouaf.montre{animation:none}#toast.on{animation-duration:1.4s;animation-name:fondu}@keyframes fondu{0%,100%{opacity:0}15%,80%{opacity:1}}}
 
+#m-best{white-space:pre-line}
 </style>
 </head>
 <body>
@@ -5185,7 +5186,7 @@ const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(SAVE)); }
 const MODES = {
   facile: { nom: 'Facile', txt: 'Le petit pipi', v0: 12.5, acc: 3, vmax: 30, ecart: 1.2, dens0: 0, dens: 5000, densMax: .6, pk: 72, en0: 52, en1: 6, enMax: 68, regain: 1.35, choc: 2.5, chasse: 1, tir: 1.2, os: 1 },
   normal: { nom: 'Normal', txt: 'La promenade', v0: 15, acc: 5, vmax: 40, ecart: 1, dens0: 0, dens: 2600, densMax: 1, pk: 88, en0: 65, en1: 7, enMax: 70, regain: 1.75, choc: 5, chasse: 1.25, tir: 1, os: 1 },
-  marteau: { nom: 'Marteau pilon !', txt: 'À moi les nonooooossses !', v0: 19, acc: 6, vmax: 44, ecart: .84, dens0: .45, dens: 2200, densMax: 1.15, pk: 94, en0: 65, en1: 8, enMax: 70, regain: 1.95, choc: 12, chasse: 1.5, tir: .86, os: 2 },
+  marteau: { nom: 'Marteau pilon !', txt: 'À moi les nonoooosses\u00a0!', v0: 19, acc: 6, vmax: 44, ecart: .84, dens0: .45, dens: 2200, densMax: 1.15, pk: 94, en0: 65, en1: 8, enMax: 70, regain: 1.95, choc: 12, chasse: 1.5, tir: .86, os: 2 },
 };
 const MD = () => G.defi ? MODES.normal : MODES[SAVE.mode] || MODES.normal;   // le défi du jour est le même pour tous
 const densite = (d) => { const m = MD(); return clamp(m.dens0 + d / m.dens, 0, m.densMax); };
@@ -6161,7 +6162,7 @@ const cleMode = () => G.defi ? 'normal' : SAVE.mode;
 function noteRecord(s, garder = true) { const k = cleMode(), rec = s > SAVE.records[k]; if (rec && garder) { SAVE.records[k] = s; SAVE.best = Math.max(SAVE.best, s); } return rec; }
 function majMode() {
   for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-checked', b.dataset.mode === SAVE.mode);
-  const r = SAVE.records[SAVE.mode]; $('m-best').textContent = MODES[SAVE.mode].txt + (r ? `. Record : ${fmt(r)}` : '');
+  const r = SAVE.records[SAVE.mode]; $('m-best').textContent = MODES[SAVE.mode].txt + (r ? `\nRecord : ${fmt(r)}` : '');
 }
 for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => { SAVE.mode = b.dataset.mode; persist(); majMode(); AU.play(SAVE.mode === 'marteau' ? 'boum' : 'pop'); if (SAVE.mode === 'marteau') { G.shake = .3; buzz(40); } };
 
