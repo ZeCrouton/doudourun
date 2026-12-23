@@ -99,6 +99,7 @@ svg{display:block;width:1em;height:1em;fill:currentColor}
 .panneau{width:min(420px,100%);max-height:100%;overflow:auto;padding:24px 20px 26px;border-radius:32px;background:var(--ciel);display:grid;gap:14px}
 .panneau.defile{flex:0 1 auto}
 .panneau h2{font-size:36px;line-height:1;text-align:center}
+.aide-os{list-style:none;margin:0;padding:0;display:grid;gap:8px}.aide-os li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:18px;background:rgba(255,255,255,.65)}.aide-os svg{flex:none;width:38px;height:38px;filter:drop-shadow(0 0 1px var(--encre)) drop-shadow(0 1px 1px var(--encre))}.aide-os p,.aide-plus{margin:0;font-size:15px;line-height:1.3}.aide-os b{display:block;font-size:18px}.aide-plus{text-align:center}#b-aide svg{width:36px;height:36px}
 .total{text-align:center}.total .gros{font-size:68px;line-height:1;color:var(--rouge)}
 .but{--p:0;position:relative;display:flex;justify-content:space-between;gap:10px;padding:9px 14px 15px;border-radius:16px;background:rgba(255,255,255,.5);font-size:15px;overflow:hidden}.but b{white-space:nowrap}.but i{position:absolute;left:0;bottom:0;height:6px;width:100%;background:linear-gradient(90deg,var(--rouge) calc(var(--p)*100%),#e4e0f4 0)}.but.gagne{background:var(--or)}.but.gagne i{display:none}
 .stats{display:flex;justify-content:space-around;text-align:center}.stats dt{font-size:14px;color:#54488f}.stats dd{margin:0;font-size:21px}
@@ -129,6 +130,7 @@ svg{display:block;width:1em;height:1em;fill:currentColor}
 @media (max-height:520px) and (min-aspect-ratio:1/1){.logo h1{font-size:min(15vh,64px)}.logo .run{font-size:22px}}
 @media (max-height:350px){.bas p{display:none}#b-defi{font-size:18px;padding-inline:14px;white-space:nowrap}.modes button{padding:0 9px;font-size:14px}}
 @media (max-height:520px){.panneau .btn{min-height:44px;padding-block:5px 7px}}
+@media (max-height:520px){.aide-os{gap:5px}.aide-os li{padding:5px 10px}.aide-os b{display:inline;font-size:15px;margin-right:6px}.aide-os p,.aide-plus{font-size:13px}.aide-os svg{width:28px;height:28px}}
 @media (max-height:520px){.bas{gap:7px}#b-defi{min-height:44px}.modes button{min-height:38px}.bas p{font-size:14px}}
 @media (prefers-reduced-motion:reduce){#energie.bas,#poursuite.pres .mo,#b-ouaf.vite,#b-ouaf.montre{animation:none}#toast.on{animation-duration:1.4s;animation-name:fondu}@keyframes fondu{0%,100%{opacity:0}15%,80%{opacity:1}}}
 
@@ -167,6 +169,7 @@ svg{display:block;width:1em;height:1em;fill:currentColor}
   <div class="haut">
     <div class="solde"><svg><use href="#i-os"/></svg><span id="m-os">0</span></div>
     <button id="b-installer" aria-label="Installer" hidden><svg><use href="#i-installer"/></svg><span>Installer</span></button>
+    <button id="b-aide" class="rond" aria-label="Aide : les os"><svg><use href="#i-aide"/></svg></button>
     <button class="rond" data-opt="musique" aria-label="Musique"><svg><use href="#i-musique"/></svg></button>
     <button class="rond" data-opt="son" aria-label="Son"><svg><use href="#i-son"/></svg></button>
   </div>
@@ -185,6 +188,15 @@ svg{display:block;width:1em;height:1em;fill:currentColor}
   <div class="panneau defile"><h2>Pause</h2><ul id="p-mis" class="missions"></ul>
     <div class="reglages"><button class="rond" data-opt="musique" aria-label="Musique"><svg><use href="#i-musique"/></svg></button><button class="rond" data-opt="son" aria-label="Son"><svg><use href="#i-son"/></svg></button></div>
     <button id="b-reprendre" class="btn balle">Reprendre</button><button id="b-quitter" class="btn">Quitter</button></div>
+</section>
+
+<section id="aideos" class="ecran voile" hidden>
+  <div class="panneau defile"><h2>Les os</h2><ul class="aide-os">
+    <li><svg style="color:#c8f02c"><use href="#i-os"/></svg><p><b>Vert</b> 5 os et beaucoup d'énergie. Ta nourriture de base.</p></li>
+    <li><svg style="color:#ffb41f"><use href="#i-os"/></svg><p><b>Doré</b> 15 os et un gros plein d'énergie. Il est rare, ose aller le chercher !</p></li>
+    <li><svg style="color:#fff"><use href="#i-os"/></svg><p><b>Petit blanc</b> (orangé dans la neige) 1 os, presque pas d'énergie. Sert surtout à marquer des points.</p></li></ul>
+    <p class="aide-plus">La gamelle remplit presque la moitié de la jauge. Les os ramassés s'achètent ensuite à la boutique.</p>
+    <button id="b-compris" class="btn balle">Compris</button></div>
 </section>
 
 <section id="fin" class="ecran voile" hidden>
@@ -206,6 +218,7 @@ svg{display:block;width:1em;height:1em;fill:currentColor}
 <div id="charge">Doudou arrive…</div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-aide" viewBox="0 0 24 24"><path d="M7.6 7.2C7.8 4.4 9.6 2.8 12.1 2.8c2.6 0 4.5 1.6 4.5 4 0 3.600-4.500 3.500-4.500 7.200" fill="none" stroke="currentColor" stroke-width="3.400" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.600 18.900h4.800" stroke="currentColor" stroke-width="2.300"/><g fill="currentColor"><circle cx="9" cy="17.700" r="1.750"/><circle cx="9" cy="20.100" r="1.750"/><circle cx="15" cy="17.700" r="1.750"/><circle cx="15" cy="20.100" r="1.750"/></g></symbol>
 <symbol id="i-os" viewBox="0 0 24 24"><path d="M7.2 3.2a3 3 0 0 0-2.7 3.7A3 3 0 1 0 7 12.2l5 5a3 3 0 1 0 5.3 2.5 3 3 0 1 0 2.5-5.4 3 3 0 0 0-3-.9l-5.2-5.2A3 3 0 0 0 7.2 3.2z" transform="rotate(8 12 12)"/></symbol>
 <symbol id="i-doudou" viewBox="0 0 24 24"><path d="M4.500 5.500Q1.500 8 3 13l3-2zM19.500 5.500q3 2.500 1.500 7.500l-3-2z" fill="#2b1a16"/><circle cx="12" cy="11.500" r="8" fill="#b06a30"/><path d="M11 3.600h2l.8 7h-3.600z" fill="#fff"/><ellipse cx="12" cy="15.500" rx="5" ry="4" fill="#2b1a16"/><ellipse cx="12" cy="13.300" rx="1.700" ry="1.100" fill="#000"/><path d="M10.500 17h3v2.500a1.500 1.500 0 0 1-3 0z" fill="#ff7f96"/><circle cx="8.700" cy="10" r="1.500" fill="#fff"/><circle cx="15.300" cy="10" r="1.500" fill="#fff"/><circle cx="9" cy="10" r=".8"/><circle cx="15" cy="10" r=".8"/></symbol>
 <symbol id="i-molosse" viewBox="0 0 24 24"><path d="M4 3l5 3-5 4zM20 3l-5 3 5 4z" fill="#5d5d70"/><ellipse cx="12" cy="12" rx="9.500" ry="8.500" fill="#8f8fa3"/><ellipse cx="12" cy="16" rx="7" ry="4.500" fill="#d9d9e4"/><ellipse cx="12" cy="13" rx="2.200" ry="1.400" fill="#1c1924"/><path d="M7.500 17.500h9" stroke="#1c1924" stroke-width="1.200"/><path d="M8 17.500l1-2.500 1 2.500zM14 17.500l1-2.500 1 2.500z" fill="#fff"/><circle cx="8.300" cy="10" r="1.600" fill="#fff"/><circle cx="15.700" cy="10" r="1.600" fill="#fff"/><circle cx="8.700" cy="10.200" r=".8" fill="#e8343f"/><circle cx="15.300" cy="10.200" r=".8" fill="#e8343f"/><path d="M5.500 7l4.500 2M18.500 7L14 9" stroke="#1c1924" stroke-width="1.500" stroke-linecap="round"/></symbol>
@@ -5167,12 +5180,12 @@ const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(SAVE)); }
 
 // ---------- Difficulté ----------
 // v0, acc, vmax : vitesse de départ, hausse par km et plafond | ecart : distance entre les obstacles | dens : densité
-// en0, en1 : fatigue de départ (points par 100 m) et hausse par km | pk : distance moyenne entre deux paquets d'os | choc : durée (s) pendant laquelle un 2e choc de côté est fatal | chasse : ardeur du molosse
+// en0, en1, enMax : fatigue de départ (points par 100 m), hausse par km et plafond ; regain : énergie par os multipliée au loin, pour que ce soit toujours tenable | pk : distance moyenne entre deux paquets d'os | choc : durée (s) pendant laquelle un 2e choc de côté est fatal | chasse : ardeur du molosse
 // tir : délai pour voir venir les déchets du camion | os : multiplicateur des os gagnés
 const MODES = {
-  facile: { nom: 'Facile', txt: 'Plus lent et moins fatigant', v0: 12.5, acc: 3, vmax: 30, ecart: 1.2, dens0: 0, dens: 5000, densMax: .6, pk: 72, en0: 52, en1: 6, choc: 2.5, chasse: 1, tir: 1.2, os: 1 },
-  normal: { nom: 'Normal', txt: 'Le jeu comme il est prévu', v0: 15, acc: 5, vmax: 40, ecart: 1, dens0: 0, dens: 2600, densMax: 1, pk: 88, en0: 65, en1: 7, choc: 5, chasse: 1.25, tir: 1, os: 1 },
-  marteau: { nom: 'Marteau pilon !', txt: 'Vite et serré, os doublés', v0: 19, acc: 6, vmax: 44, ecart: .84, dens0: .45, dens: 2200, densMax: 1.15, pk: 94, en0: 65, en1: 8, choc: 12, chasse: 1.5, tir: .86, os: 2 },
+  facile: { nom: 'Facile', txt: 'Le petit pipi', v0: 12.5, acc: 3, vmax: 30, ecart: 1.2, dens0: 0, dens: 5000, densMax: .6, pk: 72, en0: 52, en1: 6, enMax: 68, regain: 1.35, choc: 2.5, chasse: 1, tir: 1.2, os: 1 },
+  normal: { nom: 'Normal', txt: 'La promenade', v0: 15, acc: 5, vmax: 40, ecart: 1, dens0: 0, dens: 2600, densMax: 1, pk: 88, en0: 65, en1: 7, enMax: 70, regain: 1.75, choc: 5, chasse: 1.25, tir: 1, os: 1 },
+  marteau: { nom: 'Marteau pilon !', txt: 'À moi les nonooooossses !', v0: 19, acc: 6, vmax: 44, ecart: .84, dens0: .45, dens: 2200, densMax: 1.15, pk: 94, en0: 65, en1: 8, enMax: 70, regain: 1.95, choc: 12, chasse: 1.5, tir: .86, os: 2 },
 };
 const MD = () => G.defi ? MODES.normal : MODES[SAVE.mode] || MODES.normal;   // le défi du jour est le même pour tous
 const densite = (d) => { const m = MD(); return clamp(m.dens0 + d / m.dens, 0, m.densMax); };
@@ -5588,6 +5601,7 @@ function slide() { if (G.state !== 'run' || G.sup > 0) return; if (G.air) { G.vy
 function startSlide() { G.slide = .62; G.wantSlide = false; G.st.glisses++; mission('glisses', 1); AU.play('glisse'); }
 addEventListener('keydown', (e) => {
   if (e.repeat) return; const k = e.code, ui = document.activeElement?.tagName === 'BUTTON';
+  if (!$('aideos').hidden) { if (k === 'Escape') show('aideos', false); return; }
   if (k === 'KeyP' || k === 'Escape') { if (G.state === 'run' || decompte) pause(); else if (G.state === 'pause') resume(); else if (!$('boutique').hidden) closeShop(); return; }
   if (G.state === 'run') {
     if (k === 'ArrowLeft' || k === 'KeyQ' || k === 'KeyA') move(-1); else if (k === 'ArrowRight' || k === 'KeyD') move(1);
@@ -5655,7 +5669,8 @@ function crash() { G.state = 'ko'; G.koT = 1.25; G.vy = 8; G.slide = 0; G.shake 
 // La dépense est comptée par 100 m, comme les os : chaque paquet rend 45 points.
 // La jauge vaut 100 : sans os, elle est vide en une dizaine de secondes. « en1 » : hausse par km.
 const EN = { os: 9, mini: .6, dore: 10, gamelle: 45, bonus: 8, choc: 15, panne: 2.4, vol: 6 };
-const drain = (D, v = G.speed) => (MD().en0 + MD().en1 * D / 1000) * v / 100 * (1 - niv('endurance') * .02);
+const drain = (D, v = G.speed) => Math.min(MD().enMax, MD().en0 + MD().en1 * D / 1000) * v / 100 * (1 - niv('endurance') * .02);
+const regain = (D) => 1 + (MD().regain - 1) * clamp(D / 2500, 0, 1);
 function feed(v) { if (G.plat > 0) { G.plat = 0; v += Math.max(0, 14 - G.pannes * 4); toast('Ouf !', 'bonus'); } G.en = Math.min(100, G.en + v); if (G.en > 35) G.faim = false; }
 function fatigue(dt) {
   if (G.sup > 0) { G.en = Math.min(100, G.en + EN.vol * dt); return; }
@@ -5976,7 +5991,7 @@ function step(dt) {
     let z = b.d - G.D;
     if (mag && z < 13 && z > -1 && Math.abs(b.y - G.y) < (sup ? 2.5 : 6)) { const k = 1 - Math.exp(-(sup ? 6 : 10) * dt); b.x = lerp(b.x, G.x, k); b.y = lerp(b.y, G.y + .7, k); b.d = lerp(b.d, G.D, k * .6); z = b.d - G.D; }
     if (Math.abs(z) < .95 && Math.abs(b.x - G.x) < .95 && b.y - G.y < 1.75 && b.y - G.y > -.7) {
-      b.dead = true; const v = b.gold ? 15 : b.mini ? 1 : 5; feed(b.gold ? EN.dore : b.mini ? EN.mini : EN.os); G.reste += v * MD().os * G.coef; const n = Math.floor(G.reste + 1e-6); G.reste -= n; G.os += n; G.st.os += v; mission('os', v); if (G.chase && !b.mini) G.chase.gap = Math.min(1, G.chase.gap + .004 * v); addCombo(b.gold ? 6 : b.mini ? 1 : 4); G.score += 10 * v * gain(); AU.play('os', G.combo); burst(b.x, b.y, -.2, b.gold ? 14 : 4, b.gold ? ['#ffd23f', '#fff2a8'] : b.mini ? ['#fff6dc', '#ffe08a'] : ['#d8f53a', '#ffffff'], { v: 2.6, s: .07, L: .35, g: 4 });
+      b.dead = true; const v = b.gold ? 15 : b.mini ? 1 : 5; feed((b.gold ? EN.dore : b.mini ? EN.mini : EN.os) * regain(G.D)); G.reste += v * MD().os * G.coef; const n = Math.floor(G.reste + 1e-6); G.reste -= n; G.os += n; G.st.os += v; mission('os', v); if (G.chase && !b.mini) G.chase.gap = Math.min(1, G.chase.gap + .004 * v); addCombo(b.gold ? 6 : b.mini ? 1 : 4); G.score += 10 * v * gain(); AU.play('os', G.combo); burst(b.x, b.y, -.2, b.gold ? 14 : 4, b.gold ? ['#ffd23f', '#fff2a8'] : b.mini ? ['#fff6dc', '#ffe08a'] : ['#d8f53a', '#ffffff'], { v: 2.6, s: .07, L: .35, g: 4 });
     }
   }
   for (const it of items) { if (it.type === 'L' && it.d - G.D < VIEW * .8 && !it.k) { it.k = 1; } if (!it.dead && Math.abs(it.d - G.D) < 1 && Math.abs(it.x - G.x) < 1.1 && Math.abs(it.y - G.y - .7) < 1.5) { if (it.type === 'L' && G.letters >= 6) continue; takeItem(it); if (G.state !== 'run') return; } }
@@ -6236,7 +6251,8 @@ $('b-partage').onclick = async () => {
   const text = `Doudou Run, défi du ${j} : ${fmt(d.score)} points en ${fmt(d.dist)} m. Tu fais mieux ?${web}`;
   try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text); $('b-partage').textContent = 'Score copié'; } catch (e) { $('b-partage').textContent = 'Partage impossible ici'; } setTimeout(() => { $('b-partage').textContent = 'Partager mon score'; }, 2200);
-}; $('b-boutique').onclick = $('b-boutique2').onclick = openShop; $('b-retour').onclick = closeShop; $('b-pause').onclick = pause; $('b-reprendre').onclick = resume;
+}; $('b-aide').onclick = () => show('aideos', true); $('b-compris').onclick = () => { show('aideos', false); $('b-compris').blur(); };
+$('b-boutique').onclick = $('b-boutique2').onclick = openShop; $('b-retour').onclick = closeShop; $('b-pause').onclick = pause; $('b-reprendre').onclick = resume;
 $('b-quitter').onclick = () => { finDefi(); SAVE.os += G.os - (G.banked || 0); G.banked = G.os; noteRecord(Math.floor(G.score)); AU.ctx?.resume(); menu(); }; $('b-accueil').onclick = menu; $('b-revive').onclick = revive;
 function toggles() { for (const b of document.querySelectorAll('[data-opt]')) { const on = SAVE[b.dataset.opt]; b.setAttribute('aria-pressed', on); b.classList.toggle('off', !on); } }
 for (const b of document.querySelectorAll('[data-opt]')) b.onclick = () => { if (!sonAvant && SAVE[b.dataset.opt]) { AU.init(); return; } SAVE[b.dataset.opt] = !SAVE[b.dataset.opt]; persist(); AU.init(); AU.apply(); toggles(); };
@@ -6273,7 +6289,7 @@ async function chercheMaj() {
   } catch (e) { /* hors ligne : on réessaiera */ }
 }
 function appliqueMaj() {
-  if (!MAJ.vue || G.state !== 'menu' || !$('boutique').hidden) return;
+  if (!MAJ.vue || G.state !== 'menu' || !$('boutique').hidden || !$('aideos').hidden) return;
   try { if (+sessionStorage.getItem('doudou_maj') === MAJ.vue) return; sessionStorage.setItem('doudou_maj', MAJ.vue); } catch (e) { return; }   // un seul rechargement par version
   persist(); location.reload();
 }
