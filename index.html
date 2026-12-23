@@ -81,6 +81,9 @@ svg{display:block;width:1em;height:1em;fill:currentColor}
 #poursuite::before{content:"";position:absolute;inset:9px 14px;border-radius:7px;background:linear-gradient(90deg,var(--cp),var(--cp)) no-repeat 4px 50%/calc((100% - 8px)*(1 - var(--g))) 6px,var(--encre)}
 #poursuite svg{position:absolute;top:-3px;width:38px;height:38px;filter:drop-shadow(0 2px 0 var(--encre))}#poursuite .dd{right:-5px}#poursuite .mo{left:calc((100% - 66px)*(1 - var(--g)))}
 #poursuite .vo,#poursuite.voleur .mo{display:none}#poursuite.voleur .vo{display:block;right:-5px}#poursuite.voleur .dd{right:auto;left:calc((100% - 66px)*(1 - var(--g)))}#poursuite.moyen{--cp:#ffb52e}#poursuite.pres{--cp:#ff5a5a}#poursuite.pres .mo{animation:faim .22s infinite alternate}#poursuite.recul .mo{transform:scale(1.3) rotate(-14deg)}
+#plumes{display:flex;justify-content:center;gap:5px;margin-top:12px}#plumes[hidden]{display:none}
+#plumes i{width:32px;height:32px;border-radius:50%;background:rgba(36,26,77,.38);display:grid;place-items:center}#plumes i::before{content:"";width:10px;height:22px;border-radius:100% 0 100% 0;background:rgba(255,255,255,.55);rotate:12deg}
+#plumes i.ok{background:var(--or)}#plumes i.ok::before{background:#fff}#plumes i.rate{background:#ff5a5a;opacity:.7}
 #b-ouaf.vite{animation:vite .38s infinite alternate}#b-ouaf.vite span{background:#ff5a5a;color:#fff}@keyframes vite{to{transform:scale(1.16)}}
 #b-ouaf.montre{animation:vite .38s infinite alternate;box-shadow:0 0 0 6px #fff}
 @media (max-aspect-ratio:1/1){#aide:not(.longue){bottom:calc(128px + var(--sb))}}
@@ -144,6 +147,7 @@ svg{display:block;width:1em;height:1em;fill:currentColor}
   <div class="centre">
   <div id="energie" role="img" aria-label="Énergie de Doudou"><svg><use href="#i-super"/></svg><div><i></i></div></div>
   <div id="lettres" aria-hidden="true"><span>D</span><span>O</span><span>U</span><span>D</span><span>O</span><span>U</span></div>
+  <div id="plumes" role="img" aria-label="Plumes de Micky" hidden><i></i><i></i><i></i><i></i><i></i></div>
   <div id="poursuite" role="img" aria-label="Distance du molosse" hidden><svg class="dd"><use href="#i-doudou"/></svg><svg class="mo"><use href="#i-molosse"/></svg><svg class="vo"><use href="#i-voleur"/></svg></div>
   </div>
   <div id="bonus">
@@ -4474,6 +4478,8 @@ const COATS = {
   dalma: { nom: 'Dalmatien', voix: ['epagneul', .93], prix: 30000, a: '#fbf9f6', b: '#ffffff', c: '#2a2733', taches: true },
   cosmos: { nom: 'Cosmos', voix: ['petit', .8], prix: 80000, a: '#5a3fd0', b: '#8ff0ff', c: '#31207f', glow: 2.5, yeux: '#fff27a' },
 };
+// Micky n'est pas un pelage de la niche : c'est l'ange qui vient freiner Doudou
+const MICKY = { a: '#c2601f', b: '#fffdf6', c: '#9c4716', yeux: '#a8641f', race: 'epagneul' };
 const HATS = {
   rien: { nom: 'Aucun', prix: 0 },
   bandana: { nom: 'Bandana', prix: 2000 },
@@ -4536,7 +4542,7 @@ function torso(boxer, fin = boxer) {
   g.computeVertexNormals(); return g;
 }
 function makeDog(coatId = 'boxer', hatId = 'rien') {
-  const S = COATS[coatId] || COATS.boxer, A = col(S.a), B = col(S.b), D = col(S.c), gl = S.glow || 0;
+  const S = coatId === 'micky' ? MICKY : COATS[coatId] || COATS.boxer, A = col(S.a), B = col(S.b), D = col(S.c), gl = S.glow || 0;
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.position.y = .74;
   const part = (parent, x, y, z, fn) => {
     const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g);
@@ -4861,6 +4867,14 @@ const OBJ = [
     (k, o) => { k.cyl(.34, .34, .1, '#d9a03a', 0, 0, 0, { r: [1.2, 0, 0], seg: 28, ...o }).cyl(.28, .28, .12, '#fff8e6', 0, 0, .005, { r: [1.2, 0, 0], seg: 26, ...o }); k.push(0, .03, .07, 0, 1, 1.2 - Math.PI / 2); for (const q of [-1, 1]) k.add(CONE, q > 0 ? '#e8343f' : '#3a4a7a', { p: [q * .07, q * .1, 0], r: [0, 0, q > 0 ? -.6 : Math.PI - .6], s: [.055, .24, .03], ...o }); k.pop().add(torGeo(.08, .025), '#d9a03a', { p: [0, .16, -.36], ...o }); }],
 ];
 const MODELS = {
+  plume() {
+    const k = new Kit(), o = { glow: 2.5 };
+    k.push(0, 0, 0, 0, 1, 0, -.55);
+    k.ball(.2, '#ffffff', 0, .06, 0, { s: [.72, 1.9, .2], ...o }).box(.03, .9, .1, '#ffc21f', 0, -.04, 0, o);
+    for (let i = 0; i < 3; i++) for (const q of [-1, 1]) k.ball(.09, '#eaf6ff', q * .1, -.14 + i * .16, 0, { s: [1.35, .6, .24], r: [0, 0, q * .6], ...o });
+    k.add(torGeo(.46, .028, TAU, 28), '#ffd23f', o);
+    return k.pop();
+  },
   ob(a) { const [i, j] = a.split('_'), k = new Kit(); OBJ[i][j](k, { glow: 2.2 }); return k; },
   balle() { const k = new Kit(); k.push(0, 0, 0, 0, 1.05); OBJ[0][0](k, { glow: 2.5 }); return k.pop(); },
   pile(c) { const k = new Kit(), b = MODELS.chat(c), h = MODELS.chat('#f2923c'); for (const [s, y, r] of [[b, 0, 0], [h, 1.02, .25]]) { const cs = Math.cos(r), sn = Math.sin(r); for (let i = 0; i < s.P.length; i += 3) { k.P.push(s.P[i] * cs + s.P[i + 2] * sn, s.P[i + 1] + y, s.P[i + 2] * cs - s.P[i] * sn); k.N.push(s.N[i] * cs + s.N[i + 2] * sn, s.N[i + 1], s.N[i + 2] * cs - s.N[i] * sn); } for (const v of s.C) k.C.push(v); for (const v of s.G) k.G.push(v); } return k; },
@@ -5350,10 +5364,10 @@ function resetRun() {
   Object.assign(G, {
     D: 0, speed: MD().v0, x: 0, y: 0, vy: 0, lane: 1, from: 1, slide: 0, wantSlide: false, jumpBuf: 0, air: false, t: 0,
     score: 0, os: 0, combo: 0, comboT: 0, mult: 1, letters: 0, pw: { aimant: 0, bulle: 0, double: 0, haricots: 0, saucisse: 0 }, coef: coefOs(), reste: 0, gagnes: [], sup: 0, inv: 0, stumble: 0,
-    gen: { d: 34, lane: 1, n: 0, busy: [0, 0, 0], letterD: 90, powD: 160, bowlD: 330, pkD: 45, albD: 200, sigD: 95, volFin: 0, evD: 120 + G.rng() * 60, evs: [] }, evts: [], route: [], voleur: null, glace: false, boss: null, chase: null, chK: 0, barkT: 0, barkA: 0, rec: [], recT: 0, cause: '', aboiT: 0, en: 100, plat: 0, pT: 0, pannes: 0, faim: false, revives: 0, banked: 0, koZ: 0, shake: 0, koT: 0, hint: 0, leave: null, camK: 0,
+    gen: { d: 34, lane: 1, n: 0, busy: [0, 0, 0], letterD: 90, powD: 160, bowlD: 330, pkD: 45, albD: 200, sigD: 95, volFin: 0, evD: 120 + G.rng() * 60, evs: [], micky: 0, plumes: 0 }, epreuve: null, frein0: null, sc: null, ax: null, evts: [], route: [], voleur: null, glace: false, boss: null, chase: null, chK: 0, barkT: 0, barkA: 0, rec: [], recT: 0, cause: '', aboiT: 0, en: 100, plat: 0, pT: 0, pannes: 0, faim: false, revives: 0, banked: 0, koZ: 0, shake: 0, koT: 0, hint: 0, leave: null, camK: 0,
     st: { sauts: 0, glisses: 0, froles: 0, bonus: 0, supers: 0, os: 0, dist: 0, chats: 0 },
   });
-  dog.cape.visible = false; dog.root.rotation.set(0, 0, 0); defroisser();
+  dog.cape.visible = false; dog.root.rotation.set(0, 0, 0); defroisser(); if (ange) ange.root.visible = false;
 }
 
 function addObs(name, kind, lane, d, extra = {}) {
@@ -5433,6 +5447,8 @@ function genRow() {
   else if (d > g.powD) { addItem(pick(pouvoirs()), next, d + gap * .32); g.powD = d + rnd(170, 270); }
   // Objet d'album : rare, et jamais sur le chemin sûr
   if (d > g.albD && !forced && !nearArch) { const l = pick([0, 1, 2].filter((v) => v !== next && free(v, g.d - 2))); if (l !== undefined) { const o = objetManquant(biomeAt(d)); if (o) addItem('album', l, g.d + gap * .62, 1, o); else addBone(LANES[l], .6, g.d + gap * .62, true); g.albD = d + rnd(330, 500); } }
+  // Plumes de Micky : une par rangée, sur le chemin sûr (à cueillir en sautant quand il y a un obstacle bas)
+  if (g.plumes > 0 && !S && !forced) { g.plumes--; addItem('plume', next, d, act === 'low' ? 3 : act === 'high' ? .45 : 1.15); }
   if (!S?.fin) trace(d, next, act); else trace(S.fin, next, 'none');
   if (forced) { obs[obs.length - 1].hint = (coarse ? { side: next < prev ? 'Glisse à gauche' : 'Glisse à droite', low: 'Glisse vers le haut pour sauter', high: 'Glisse vers le bas pour ramper' } : { side: next < prev ? 'Flèche gauche' : 'Flèche droite', low: 'Flèche haut pour sauter', high: 'Flèche bas pour ramper' })[forced]; }
   g.lane = next; g.d = S?.fin || d;
@@ -5460,6 +5476,7 @@ const trace = (d, lane, act) => { G.route.push({ d, lane, act }); if (window.__c
 const RENCONTRES = { fourche: 0, camion: 0, voleur: 0, molosse: 450, fourriere: 700 }, POURSUITE = 255;
 function genEvent() {
   const g = G.gen; if (g.d < g.evD || !SAVE.tuto && !G.defi && g.n <= 4) return false;
+  if (speedAt(g.d) >= angeSeuil() && g.d >= g.micky && G.sup <= 0 && !G.chase && !G.voleur && !G.boss) { g.plumes = ANGE.plumes; g.evD = Infinity; G.epreuve = { ok: 0, rate: 0, vue: false }; return false; }
   const loc = g.d % BIOME_LEN, vus = g.evs.slice(-2), boss = (k) => k === 'camion' || k === 'fourriere';
   const l = Object.keys(RENCONTRES).filter((k) => g.d >= RENCONTRES[k] && !vus.includes(k) && !(boss(k) && boss(vus[vus.length - 1])) && (k !== 'fourche' || loc > 20 && loc + 90 + speedAt(g.d) * 2.5 < BIOME_LEN));
   if (!l.length) return false;                              // on réessaie à la rangée suivante
@@ -5591,7 +5608,7 @@ let tapT = 0;
 addEventListener('pointerup', () => { if (tp && !tp.ok) { const n = performance.now(); if (n - tapT < 330) { aboyer(); tapT = 0; } else tapT = n; } tp = null; });
 addEventListener('pointercancel', () => { tp = null; });
 document.addEventListener('touchmove', (e) => { if (!e.target.closest?.('.defile')) e.preventDefault(); }, { passive: false });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G.state === 'run' || decompte) pause(); AU.ctx?.suspend(); } else if (G.state !== 'pause') AU.ctx?.resume(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G.state === 'run' || decompte) pause(); else if (G.state === 'micky') { finScene(); pause(); } AU.ctx?.suspend(); } else if (G.state !== 'pause') AU.ctx?.resume(); });
 addEventListener('blur', () => { if (G.state === 'run' || decompte) pause(); });
 
 // =====================================================================
@@ -5657,6 +5674,7 @@ function takeItem(it) {
   if (it.type.length === 1) { G.letters++; addCombo(5); G.score += 100 * gain(); AU.play('lettre'); hudLetters(); if (G.letters === 6) startSuper(); return; }
   if (it.type === 'balle') { AU.play('tir'); const m = new THREE.Mesh(GEO('balle'), MAT); scene.add(m); balles.push({ m, t: 0, x: G.x, y: G.y + .8 }); return; }
   if (it.type === 'album') { trouver(it.extra); return; }
+  if (it.type === 'plume') { prendPlume(); return; }
   if (it.type === 'gamelle') { feed(EN.gamelle); AU.play('miam'); toast('Miam miam !', 'bonus'); return; }
   feed(EN.bonus); G.pw[it.type] = duree(it.type); G.st.bonus++; mission('bonus', 1); AU.play('bonus'); toast(it.type === 'haricots' ? 'Prout turbo !' : it.type === 'saucisse' ? 'Festin de saucisses !' : POWER[it.type].nom, 'bonus');
   if (it.type === 'haricots') { AU.play('prout'); if (G.chase) { G.chase.gap = Math.min(1, G.chase.gap + .4); G.chase.recul = .7; } }
@@ -5685,6 +5703,86 @@ function aboyer() {
 }
 const ondeMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .8, depthWrite: false });
 const ondes = [0, 1, 2].map(() => { const m = new THREE.Mesh(torGeo(1, .045, TAU, 28), ondeMat.clone()); m.visible = false; scene.add(m); return { m, t: 1 }; });
+
+// ---------- Micky, l'ange gardien ----------
+// Quand le jeu devient vraiment rapide, elle sème 5 plumes sur la piste : en attraper 4 freine Doudou.
+const ANGE = { seuil: .75, plumes: 5, but: 4, frein: .2, duree: 1000, apresEchec: 500, apresReussite: 1500, scene: 4.2 };
+const angeSeuil = () => MD().vmax * ANGE.seuil;
+const frein = () => G.frein0 === null ? 0 : ANGE.frein * clamp(1 - (G.D - G.frein0) / ANGE.duree, 0, 1);
+const jaugeMicky = () => [...$('plumes').children];
+function finEpreuve(attente) {
+  for (const i of items) if (i.type === 'plume' && !i.dead) { scene.remove(i.m); i.dead = true; }
+  G.gen.plumes = 0; G.gen.micky = G.D + attente; G.gen.evD = Math.max(G.gen.d, G.D) + 100; G.epreuve = null;
+}
+function annuleMicky() { if (G.epreuve || G.gen.plumes) finEpreuve(200); if (ange) ange.root.visible = false; }
+// Appelée à chaque image de jeu : compte les plumes manquées et affiche l'épreuve
+function epreuveMicky() {
+  const E = G.epreuve;
+  if (!E) return;
+  if (G.sup > 0) { finEpreuve(200); return; }               // en plein vol, impossible de les attraper : on reporte sans pénalité
+  const first = items.find((i) => i.type === 'plume' && !i.dead);
+  if (!E.vue && first && first.d - G.D < 75) { E.vue = true; toast(`Micky ! Attrape ${ANGE.but} plumes`, 'super'); AU.play('lettre'); if (!SAVE.vu.micky) { hint('Suis les plumes dorées de Micky', 3500); SAVE.vu.micky = 1; persist(); } }
+  for (const i of items) if (i.type === 'plume' && !i.dead && !i.ratee && i.d < G.D - 1.6) { i.ratee = true; E.rate++; AU.play('non'); }
+  if (E.rate > ANGE.plumes - ANGE.but) { finEpreuve(ANGE.apresEchec); toast('Raté ! Micky repassera', 'frole'); }
+}
+function prendPlume() {
+  const E = G.epreuve; if (!E) return;
+  E.ok++; G.score += 100 * gain(); addCombo(4); AU.play('lettre'); buzz(15);
+  if (E.ok >= ANGE.but) lanceScene();
+}
+
+// La petite scène : le jeu est figé, Micky débarque et tire le frein à main
+let ange = null;
+const auraG = new THREE.Group();
+function faitAnge() {
+  if (ange) return ange;
+  const d = makeDog('micky', 'rien'), blanc = '#ffffff';
+  const halo = new THREE.Mesh(torGeo(.27, .045, TAU, 30), new THREE.MeshBasicMaterial({ color: '#ffd23f' })); halo.rotation.x = Math.PI / 2 - .25; halo.position.set(0, .8, -.14); d.head.add(halo);
+  d.ailes = [-1, 1].map((q) => {
+    const k = new Kit();
+    for (let i = 0; i < 6; i++) k.ball(.17 - i * .012, i % 2 ? '#e6f4ff' : blanc, q * (.14 + i * .14), .02 + Math.sin(i * .55) * .2 - i * i * .004, .02 + i * .035, { s: [1.15, .75 - i * .03, .22], r: [0, 0, q * (.25 - i * .12)], glow: 1.6 });
+    for (let i = 0; i < 5; i++) k.ball(.09, blanc, q * (.2 + i * .14), -.14 + Math.sin(i * .55) * .17, .04 + i * .035, { s: [.55, 1.7, .2], r: [0, 0, q * (.3 + i * .1)], glow: 1.6 });
+    const g = new THREE.Group(); g.position.set(q * .2, .3, -.12); g.add(k.mesh(MAT, .4)); d.body.add(g); return g;
+  });
+  d.cape.visible = false; d.root.visible = false; scene.add(d.root);
+  return (ange = d);
+}
+function volAnge(t, x, y, z, ry = 0, rz = 0, rx = 0) {
+  const a = faitAnge(); poseDog(a, 'fly', t, 1 / 60, 10, 0, 0); a.root.visible = true; a.root.position.set(x, y, z); a.root.rotation.set(rx, ry, rz);
+  a.ailes.forEach((w, i) => { w.rotation.z = (i ? 1 : -1) * (.25 + Math.sin(t * 13) * .5); });
+}
+function lanceScene() {
+  finEpreuve(ANGE.apresReussite);
+  G.state = 'micky'; G.sc = { t: 0, etape: 0, v: G.speed, y: G.y }; G.slide = 0; G.jumpBuf = 0;
+  show('hud', false); $('aide').classList.remove('on'); faitAnge(); toast('Micky !', 'super'); AU.play('super');
+}
+function sceneMicky(dt, t) {
+  const S = G.sc, p = S.t += dt, x = G.x, y = G.y, passe = (k) => { if (S.etape < k[0] && p >= k[1]) { S.etape = k[0]; return true; } return false; };
+  G.y = damp(G.y, floorAt(G.x, G.D, G.y), 9, dt); G.air = false; G.vy = 0;
+  const q = (a, b) => smooth((p - a) / (b - a));
+  if (p < 1.5) { // Arrivée en looping
+    const k = q(0, 1.5), a = k * TAU;
+    volAnge(t, x + lerp(-4.5, -1.5, k) + Math.sin(a) * 1.1, y + lerp(6, 1.5, k) + (1 - Math.cos(a)) * .9, lerp(-7, -.3, k), -1.2, 0, a);
+  } else if (p < 2.9) { // Elle attrape la queue et freine des quatre fers
+    const k = q(1.5, 1.8), tire = Math.sin(p * 34) * .05;
+    volAnge(t, x + lerp(-1.5, 0, k) + tire, y + lerp(1.5, .5, k) + Math.abs(tire), lerp(-.3, 1.7, k), 0, tire * 2, -.28 * k);
+  } else if (p < 3.6) { // Bisou-léchouille
+    const k = q(2.9, 3.2);
+    volAnge(t, x + lerp(0, -.35, k), y + lerp(.5, 1.3, k), lerp(1.7, -.95, k), lerp(0, -2.1, k), Math.sin(p * 10) * .08);
+    dog.tongue.scale.set(1.3, 1, 1.8);
+  } else { const k = q(3.6, ANGE.scene); volAnge(t, x - .35 - k * 2, y + 1.3 + k * k * 7, -.95 - k * 5, -2.1, k * TAU); }
+  if (passe([1, 1.75])) { toast('Frein à main !', 'aie'); AU.play('glisse'); AU.play('ouaf', 1); buzz([60, 40, 60]); G.shake = .5; }
+  if (passe([2, 2.9])) { toast('Slurp !', 'bonus'); AU.play('miam'); dog.tongue.scale.set(1, 1, 1); }
+  if (passe([3, 3.6])) { toast('Vitesse calmée −20 %', 'super'); AU.play('bonus'); burst(x, y + 1.2, 0, 34, ['#ffd23f', '#ffffff', '#8fe0ff'], { v: 5, s: .13, L: 1, g: 3 }); }
+  if (p > 1.75 && p < 2.9 && Math.random() < dt * 60) burst(x + (Math.random() < .5 ? -.25 : .25), y + .1, -.1, 2, ['#ffffff', '#d8d6de'], { v: 2.4, s: .2, L: .5, g: -1, up: .6 });
+  updateParts(dt, 0);
+  dog.tail[0].rotation.x = p > 1.6 && p < 2.9 ? 1.5 + Math.sin(p * 34) * .06 : dog.tail[0].rotation.x;
+  if (p >= ANGE.scene) finScene();
+}
+function finScene() {
+  if (ange) ange.root.visible = false; dog.tongue.scale.set(1, 1, 1);
+  G.frein0 = G.D; G.speed = speedAt(G.D) * (1 - ANGE.frein); G.inv = 2.5; G.state = 'run'; G.camK = 0; show('hud', true); last = performance.now();
+}
 
 // ---------- Poursuite du molosse ----------
 const chaseM = new THREE.Mesh(GEO('molosse:#8f8fa3'), MAT); chaseM.scale.setScalar(.74); chaseM.rotation.y = Math.PI; chaseM.castShadow = true; chaseM.visible = false; scene.add(chaseM);
@@ -5825,7 +5923,7 @@ function renewMissions() { SAVE.mis = SAVE.mis.map((m) => m.v >= m.n ? newMissio
 // =====================================================================
 function step(dt) {
   G.t += dt;
-  const sup = G.sup > 0; G.speed = damp(G.speed, speedAt(G.D) * (sup ? 1.35 : G.pw.haricots > 0 ? 1.25 : 1) * (1 - .6 * clamp(G.plat / EN.panne, 0, 1)), 3, dt);
+  const sup = G.sup > 0; G.speed = damp(G.speed, speedAt(G.D) * (1 - frein()) * (sup ? 1.35 : G.pw.haricots > 0 ? 1.25 : 1) * (1 - .6 * clamp(G.plat / EN.panne, 0, 1)), 3, dt);
   const adv = G.speed * dt; G.D += adv; G.score += adv * gain();
   RNG = G.rng; while (G.gen.d < G.D + VIEW - 10) genRow(); RNG = Math.random; releve(dt);
   G.barkT = Math.max(0, G.barkT - dt * (G.chase ? Math.max(1, G.speed / 18) : 1)); G.barkA = Math.max(0, G.barkA - dt); voleur(adv, dt); poursuite(adv); if (G.state !== 'run') return;
@@ -5881,7 +5979,8 @@ function step(dt) {
       b.dead = true; const v = b.gold ? 15 : b.mini ? 1 : 5; feed(b.gold ? EN.dore : b.mini ? EN.mini : EN.os); G.reste += v * MD().os * G.coef; const n = Math.floor(G.reste + 1e-6); G.reste -= n; G.os += n; G.st.os += v; mission('os', v); if (G.chase && !b.mini) G.chase.gap = Math.min(1, G.chase.gap + .004 * v); addCombo(b.gold ? 6 : b.mini ? 1 : 4); G.score += 10 * v * gain(); AU.play('os', G.combo); burst(b.x, b.y, -.2, b.gold ? 14 : 4, b.gold ? ['#ffd23f', '#fff2a8'] : b.mini ? ['#fff6dc', '#ffe08a'] : ['#d8f53a', '#ffffff'], { v: 2.6, s: .07, L: .35, g: 4 });
     }
   }
-  for (const it of items) { if (it.type === 'L' && it.d - G.D < VIEW * .8 && !it.k) { it.k = 1; } if (!it.dead && Math.abs(it.d - G.D) < 1 && Math.abs(it.x - G.x) < 1.1 && Math.abs(it.y - G.y - .7) < 1.5) { if (it.type === 'L' && G.letters >= 6) continue; takeItem(it); } }
+  for (const it of items) { if (it.type === 'L' && it.d - G.D < VIEW * .8 && !it.k) { it.k = 1; } if (!it.dead && Math.abs(it.d - G.D) < 1 && Math.abs(it.x - G.x) < 1.1 && Math.abs(it.y - G.y - .7) < 1.5) { if (it.type === 'L' && G.letters >= 6) continue; takeItem(it); if (G.state !== 'run') return; } }
+  epreuveMicky();
   bones = bones.filter((b) => !b.dead && b.d > G.D - 7);
   const keep = (o, e) => { if (o.dead) return false; if (e < G.D - 9) { scene.remove(o.m); return false; } return true; };
   obs = obs.filter((o) => keep(o, o.d + o.hz)); items = items.filter((o) => keep(o, o.d));
@@ -5929,8 +6028,10 @@ function updateCam(dt, t) {
   } else {
     const f = G.sup > 0 ? 1 : 0; G.camK = damp(G.camK, 1, 2.6, dt); G.camY = damp(G.camY ?? 0, G.y, G.y > 3 ? 4 : 7, dt);
     G.chK = damp(G.chK, G.chase ? 1 : 0, 2.5, dt); cT.set(G.x * .62, 3.9 + G.camY * .72 + f * .4 + G.chK * 1.5, (port ? 7.4 : 6.6) + G.chK * 2.6); cL.set(G.x * .72, 1.15 + G.camY * .8, -6.5);
+    if (G.state === 'micky') { const k = smooth(G.sc.t / .8) * (1 - smooth((G.sc.t - 3.6) / .6)), R = port ? 8 : 6.2, a = lerp(.95, .7, smooth((G.sc.t - 2.6) / .8)); cT.lerp(new V3(G.x + Math.sin(a) * R, G.y + 2.3, Math.cos(a) * R * (G.sc.t > 2.9 ? .2 : .55)), k); cL.lerp(new V3(G.x - .1, G.y + 1.2, -.1), k); }
     const rap = G.pT > 0; if (rap) { const c = smooth(G.pT / 1.1) * 2.5, R = port ? 6.1 : 5; cT.set(G.x + Math.sin(c) * R, G.y + lerp(3.6, 1.75, c / 2.5), Math.cos(c) * R); cL.set(G.x, G.y + (port ? .5 : .6), -.4); }
     const k = 1 - Math.exp(-(rap ? 9 : 3 + G.camK * 13) * dt); cam.p.lerp(cT, k); cam.l.lerp(cL, k); fovT = (port ? 68 : 58) + clamp((G.speed - 15) * .55, 0, 12) + f * 6; if (rap) fovT = 48;
+    if (G.state === 'micky') fovT = port ? 56 : 48;
   }
   camera.position.copy(cam.p); if (G.shake > 0) { G.shake -= dt; const s = G.shake * .5; camera.position.x += rnd(-s, s); camera.position.y += rnd(-s, s); }
   camera.fov = damp(camera.fov, fovT, 4, dt); camera.updateProjectionMatrix(); camera.lookAt(cam.l);
@@ -5987,15 +6088,18 @@ function tick(dt) {
     G.koT -= dt; G.speed = damp(G.speed, 0, 3, dt); G.D += placeDevant(G.speed * dt * clamp(1 - G.pT / RAP.chute, 0, 1)); const f = floorAt(G.x, G.D, G.y); G.vy -= 24 * dt; G.y = Math.max(f, G.y + G.vy * dt); if (G.y === f) G.vy = 0; if (G.koT <= 0) gameOver();
   }
   const adv = G.D - D0; U.uScroll.value = G.D; skyU.off.value = G.D * .00012;
-  const run = G.state === 'run';
-  U.uBend.value.x = damp(U.uBend.value.x, run || G.state === 'ko' ? Math.sin(G.D * .0065) * .0009 : 0, 1.5, dt);
+  const run = G.state === 'run', cine = G.state === 'micky';
+  U.uBend.value.x = damp(U.uBend.value.x, run || cine || G.state === 'ko' ? Math.sin(G.D * .0065) * .0009 : 0, 1.5, dt);
   updateSegs(); updateAmb(dt); draw(dt); updateMeteo(dt, adv); updateParts(dt, adv);
   cloudP.forEach((c, i) => { c.x += c.v * dt; if (c.x > 120) c.x = -120; clouds.setMatrixAt(i, _m.compose(_p.set(c.x, c.y, c.z), _q.identity(), _s.set(c.s, c.s, c.s))); }); clouds.instanceMatrix.needsUpdate = true;
   // Doudou
-  const st = G.state === 'ko' ? 'ko' : G.pT > 0 ? (G.pT < RAP.chute ? 'run' : 'plat') : run ? (G.sup > 0 ? 'fly' : G.air ? 'jump' : G.slide > 0 ? 'slide' : 'run') : 'idle'; poseDog(dog, st, t, dt, G.pT > 0 ? 0 : G.speed, G.vy || 0, run ? clamp((25 - G.en) / 25, 0, 1) : G.pT > 0 ? 1 : 0);
+  const st = G.state === 'ko' ? 'ko' : G.pT > 0 ? (G.pT < RAP.chute ? 'run' : 'plat') : cine ? (G.sc.t < 2.9 ? 'run' : 'idle') : run ? (G.sup > 0 ? 'fly' : G.air ? 'jump' : G.slide > 0 ? 'slide' : 'run') : 'idle'; poseDog(dog, st, t, dt, G.pT > 0 ? 0 : cine ? G.sc.v * (1 - smooth((G.sc.t - 1.7) / 1.1)) : G.speed, G.vy || 0, run ? clamp((25 - G.en) / 25, 0, 1) : G.pT > 0 ? 1 : 0);
   dog.root.position.set(G.x || 0, G.y || 0, G.koZ || 0); if (G.pT > 0) raplapla(dt, t);
   if (run && G.glace && !G.air) dog.root.rotation.y += Math.sin(t * 13) * 5 * dt; if (run) { dog.root.rotation.y = damp(dog.root.rotation.y, clamp(-(G.vx || 0) * .032, -.5, .5), 14, dt); dog.root.rotation.z = damp(dog.root.rotation.z, clamp(-(G.vx || 0) * .012, -.2, .2), 14, dt); dog.root.rotation.x = 0; }
   dog.root.visible = !(run && G.inv > 0 && G.sup <= 0 && Math.sin(t * 38) < -.35);
+  if (cine) { dog.root.visible = true; dog.root.rotation.set(0, 0, 0); sceneMicky(dt, t); }
+  else if (run && G.epreuve?.vue) { const i = items.find((v) => v.type === 'plume' && !v.dead && !v.ratee); if (i) { G.ax = damp(G.ax ?? i.x, i.x, 5, dt); volAnge(t, G.ax, Math.max(2.3, i.y + 1.3) + Math.sin(t * 4) * .2, -clamp(i.d - G.D + 2, 8, 20), 0, Math.sin(t * 3) * .12); } }
+  else if (ange) ange.root.visible = false;
   bubble.visible = run && G.pw.bulle > 0; if (bubble.visible) { bubble.position.set(G.x, G.y + .8, -.1); const s = 1 + Math.sin(t * 5) * .03; bubble.scale.set(s, 1 / s, 1.15 * s); if (G.pw.bulle < 2) bubble.visible = Math.sin(t * 20) > -.2; }
   if (G.barkA > 0) { dog.head.rotation.x += Math.sin(G.barkA / .35 * Math.PI) * .5; }
   ondes.forEach((o) => { if (o.t >= 1) { o.m.visible = false; return; } o.t += dt * 2.4; const k = Math.max(0, o.t); o.m.visible = k > 0; o.m.position.set(G.x || 0, (G.y || 0) + 1.1, -1 - k * 9); o.m.scale.setScalar(.35 + k * 2.6); o.m.material.opacity = .85 * (1 - k); });
@@ -6021,7 +6125,9 @@ function hud() {
   // Poursuite : la jauge remplace les lettres ; le bouton clignote dès qu'aboyer rapporte le recul maximal
   const c = G.chase, m = $('poursuite'); $('b-ouaf').classList.toggle('vite', !!c && G.barkT <= 0 && c.gap <= .7); $('b-ouaf').classList.toggle('montre', G.t < G.aboiT && G.barkT <= 0);
   const v = G.voleur && !G.voleur.fin ? G.voleur : null, jauge = !!(c || v);
-  if (m.hidden === jauge) { m.hidden = !jauge; $('lettres').style.display = jauge ? 'none' : ''; }
+  const E = G.epreuve?.vue && !jauge ? G.epreuve : null, P = $('plumes'); P.hidden = !E;
+  if (E) jaugeMicky().forEach((e, i) => { const k = i < E.ok ? 'ok' : i >= ANGE.plumes - E.rate ? 'rate' : ''; if (e.className !== k) e.className = k; });
+  m.hidden = !jauge; $('lettres').style.display = jauge || E ? 'none' : '';
   if (v) { m.style.setProperty('--g', clamp(v.gap / ECART, 0, 1).toFixed(3)); if (m.className !== 'voleur') { m.className = 'voleur'; m.setAttribute('aria-label', 'Distance du chat voleur'); } $('b-ouaf').classList.toggle('montre', G.barkT <= 0); }
   if (c) { m.setAttribute('aria-label', 'Distance du molosse'); m.style.setProperty('--g', clamp(c.gap, 0, 1).toFixed(3)); const k = (c.gap < .3 ? 'pres' : c.gap < .6 ? 'moyen' : '') + (c.recul > 0 ? ' recul' : ''); if (m.className !== k) m.className = k; }
   for (const k of ['aimant', 'bulle', 'double', 'super', 'haricots', 'saucisse']) { const v = k === 'super' ? G.sup : G.pw[k], e = $('p-' + k), on = v > 0; if (e.hidden === on) e.hidden = !on; if (on) e.style.setProperty('--p', clamp(v / duree(k), 0, 1).toFixed(3)); }
@@ -6078,7 +6184,7 @@ function objectif() {
   t.textContent = 'Objectif : ' + o.nom; v.textContent = SAVE.os >= o.prix ? 'À toi de l\'acheter !' : fmt(SAVE.os) + ' / ' + fmt(o.prix); e.style.setProperty('--p', clamp(SAVE.os / o.prix, 0, 1).toFixed(3));
 }
 function revive() {
-  const c = reviveCost(); if (SAVE.os < c) return; SAVE.os -= c; G.revives++; persist();
+  const c = reviveCost(); if (SAVE.os < c) return; SAVE.os -= c; G.revives++; persist(); annuleMicky();
   for (const o of obs) if (o.d - o.hz < G.D + 26) { scene.remove(o.m); o.dead = true; } for (const o of obs) if (o.kind === 'median') { scene.remove(o.m); o.dead = true; } obs = obs.filter((o) => !o.dead); G.chase = null; chaseM.visible = false; G.voleur = null; voleurM.visible = false; if (G.boss) G.boss.pris = 0; G.cause = ''; G.gagnes = [];
   Object.assign(G, { state: 'run', y: 0, vy: 0, air: false, slide: 0, inv: 2.5, stumble: 0, combo: 0, mult: 1, speed: 12, jumpBuf: 0, koZ: 0, en: 80, plat: 0, pT: 0, faim: false }); dog.root.rotation.set(0, 0, 0); defroisser(); show('fin', false); show('hud', true); AU.play('ouaf', 1); document.activeElement?.blur?.();
 }
