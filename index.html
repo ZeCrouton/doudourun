@@ -6262,6 +6262,24 @@ $('b-installer').onclick = async () => {
 majInstaller();
 if (enLigne && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { /* le jeu marche sans */ });
 
+// ---------- Mise à jour automatique ----------
+// Même l'app restée ouverte en arrière-plan repère une nouvelle version et se recharge, uniquement depuis le menu.
+const MAJ = { vue: 0, dernier: 0 };
+async function chercheMaj() {
+  if (!enLigne || document.hidden || Date.now() - MAJ.dernier < 60000) return; MAJ.dernier = Date.now();
+  try {
+    const r = await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' }), v = Date.parse(r.headers.get('last-modified'));
+    if (r.ok && v > Date.parse(document.lastModified) + 1000) { MAJ.vue = v; appliqueMaj(); }
+  } catch (e) { /* hors ligne : on réessaiera */ }
+}
+function appliqueMaj() {
+  if (!MAJ.vue || G.state !== 'menu' || !$('boutique').hidden) return;
+  try { if (+sessionStorage.getItem('doudou_maj') === MAJ.vue) return; sessionStorage.setItem('doudou_maj', MAJ.vue); } catch (e) { return; }   // un seul rechargement par version
+  persist(); location.reload();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { appliqueMaj(); chercheMaj(); } });
+setInterval(() => { appliqueMaj(); chercheMaj(); }, 30000);
+
 // ---------- Démarrage ----------
 (async () => {
   try { await Promise.all([document.fonts.load('40px "Lilita One"', 'DOUDOU'), document.fonts.load('800 16px Nunito', 'a')]); } catch (e) { /* police de secours */ }
