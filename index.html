@@ -6231,7 +6231,7 @@ function shop() {
   $('s-os').textContent = fmt(SAVE.os); for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-selected', b.dataset.tab === tab);
   const box = $('s-liste'); box.className = 'defile ' + (tab === 'up' ? 'ups' : 'grille');
   if (tab === 'up') {
-    box.innerHTML = Object.entries(POWER).map(([k, p]) => { const n = SAVE.up[k], c = prixBonus(n); return `<div class="up"><span class="pic" style="background:${p.c}">${ICON[k]}</span><div><b>${p.nom}</b><small>${n || !p.cle ? p.txt + (p.d ? `, ${duree(k).toFixed(0)} s` : k === 'tirelire' && n ? `, +${n * 4} %` : '') : p.txt + '. À débloquer'}</small><em>${[0, 1, 2, 3, 4].map((i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</em></div>${n < 5 ? `<button class="prix" data-up="${k}" ${SAVE.os < c ? 'disabled' : ''}>${ICON.os}${fmt(c)}</button>` : '<span class="max">Au max</span>'}</div>`; }).join('');
+    box.innerHTML = Object.entries(POWER).map(([k, p]) => { const n = SAVE.up[k], c = prixBonus(n); return `<div class="up"><span class="pic" style="background:${p.c}">${ICON[k]}</span><div><b>${p.nom}</b><small>${n || !p.cle ? p.txt + (p.d ? `, ${duree(k).toFixed(0)} s. ${n < 5 ? 'Rallonge la durée d\'effet de 22 % par niveau' : 'Durée d\'effet rallongée de 110 %'}` : k === 'tirelire' && n ? `, +${n * 4} %` : '') : p.txt + '. À débloquer'}</small><em>${[0, 1, 2, 3, 4].map((i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</em></div>${n < 5 ? `<button class="prix" data-up="${k}" ${SAVE.os < c ? 'disabled' : ''}>${ICON.os}${fmt(c)}</button>` : '<span class="max">Au max</span>'}</div>`; }).join('');
     $('b-achat').hidden = true; return;
   }
   if (tab === 'album') {
