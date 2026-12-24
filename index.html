@@ -5373,7 +5373,7 @@ const pouvoirs = () => ['aimant', 'bulle', 'double', ...(G.defi ? [] : ['haricot
 const coefOs = () => 1 + niv('tirelire') * .04 + pages() * BONUS_PAGE;
 // Défi du jour : améliorations neutralisées, tout le monde est à égalité
 const niv = (p) => G.defi ? 0 : SAVE.up[p];
-const duree = (p) => POWER[p].d * (1 + niv(p) * .22);
+const duree = (p) => POWER[p].d * (1 + niv(p) * .1);
 
 function resetRun() {
   for (const o of obs) scene.remove(o.m); for (const i of items) scene.remove(i.m);
@@ -6231,7 +6231,7 @@ function shop() {
   $('s-os').textContent = fmt(SAVE.os); for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-selected', b.dataset.tab === tab);
   const box = $('s-liste'); box.className = 'defile ' + (tab === 'up' ? 'ups' : 'grille');
   if (tab === 'up') {
-    box.innerHTML = Object.entries(POWER).map(([k, p]) => { const n = SAVE.up[k], c = prixBonus(n); return `<div class="up"><span class="pic" style="background:${p.c}">${ICON[k]}</span><div><b>${p.nom}</b><small>${n || !p.cle ? p.txt + (p.d ? `, ${duree(k).toFixed(0)} s. ${n < 5 ? 'Rallonge la durée d\'effet de 22 % par niveau' : 'Durée d\'effet rallongée de 110 %'}` : k === 'tirelire' && n ? `, +${n * 4} %` : '') : p.txt + '. À débloquer'}</small><em>${[0, 1, 2, 3, 4].map((i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</em></div>${n < 5 ? `<button class="prix" data-up="${k}" ${SAVE.os < c ? 'disabled' : ''}>${ICON.os}${fmt(c)}</button>` : '<span class="max">Au max</span>'}</div>`; }).join('');
+    box.innerHTML = Object.entries(POWER).map(([k, p]) => { const n = SAVE.up[k], c = prixBonus(n); return `<div class="up"><span class="pic" style="background:${p.c}">${ICON[k]}</span><div><b>${p.nom}</b><small>${n || !p.cle ? p.txt + (p.d ? `, ${duree(k).toFixed(0)} s. ${n < 5 ? 'Rallonge la durée d\'effet de 10 % par niveau' : 'Durée d\'effet rallongée de 50 %'}` : k === 'tirelire' && n ? `, +${n * 4} %` : '') : p.txt + '. À débloquer'}</small><em>${[0, 1, 2, 3, 4].map((i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</em></div>${n < 5 ? `<button class="prix" data-up="${k}" ${SAVE.os < c ? 'disabled' : ''}>${ICON.os}${fmt(c)}</button>` : '<span class="max">Au max</span>'}</div>`; }).join('');
     $('b-achat').hidden = true; return;
   }
   if (tab === 'album') {
