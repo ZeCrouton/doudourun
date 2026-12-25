@@ -4118,14 +4118,26 @@ class Kit {
   }
   mesh(mat = MAT, lueur = 0) { const m = new THREE.Mesh(this.geo(lueur), mat); m.castShadow = m.receiveShadow = true; return m; }
 }
-const BOX = new THREE.BoxGeometry(1, 1, 1), SPH = new THREE.SphereGeometry(1, 18, 13), SPHL = new THREE.SphereGeometry(1, 10, 7);
+// Téléphones lents (voir PALIERS) : dès le lancement, toutes les rondeurs sont fabriquées avec moins de facettes.
+// Moins de triangles à dessiner, moins de mémoire, et des décors préparés plus vite.
+const KEYP = 'doudou_run_v2_palier2', SEUIL_ECO = 2;
+const palierRetenu = (() => { try { const v = JSON.parse(localStorage.getItem(KEYP)); return v && Number.isInteger(v.p) && v.p >= 0 && v.p <= 6 ? v : null; } catch (e) { return null; } })();
+const ECO = !!palierRetenu && palierRetenu.p <= SEUIL_ECO;
+const fa = (n) => ECO && n > 8 ? Math.max(7, Math.round(n * .6)) : n;
+class Sph extends THREE.SphereGeometry { constructor(r, w, h, ...o) { super(r, fa(w), fa(h), ...o); } }
+class Cyl extends THREE.CylinderGeometry { constructor(a, b, h, s, n = 1, ...o) { super(a, b, h, fa(s), fa(n), ...o); } }
+class Tor extends THREE.TorusGeometry { constructor(r, t, a, s, ...o) { super(r, t, ECO ? 5 : a, fa(s), ...o); } }
+class Cap extends THREE.CapsuleGeometry { constructor(r, l, a, s) { super(r, l, ECO ? 3 : a, fa(s)); } }
+class Cir extends THREE.CircleGeometry { constructor(r, s, ...o) { super(r, fa(s), ...o); } }
+class Rbo extends THREE.RoundedBoxGeometry { constructor(w, h, d, n, r) { super(w, h, d, ECO ? 1 : n, r); } }
+const BOX = new THREE.BoxGeometry(1, 1, 1), SPH = new Sph(1, 18, 13), SPHL = new Sph(1, 10, 7);
 const ICO = new THREE.IcosahedronGeometry(1, 1), DOD = new THREE.DodecahedronGeometry(1, 0), PLANE = new THREE.PlaneGeometry(1, 1);
-const CONE = new THREE.ConeGeometry(1, 1, 8), DISC = new THREE.CircleGeometry(1, 20);
+const CONE = new THREE.ConeGeometry(1, 1, 8), DISC = new Cir(1, 20);
 const _gc = {};
-const rboxGeo = (w, h, d, r) => _gc[`r${w},${h},${d},${r}`] ||= new THREE.RoundedBoxGeometry(w, h, d, 2, r);
-const cylGeo = (a, b, h, s) => _gc[`c${a},${b},${h},${s}`] ||= new THREE.CylinderGeometry(a, b, h, s);
-const capGeo = (r, l) => _gc[`k${r},${l}`] ||= new THREE.CapsuleGeometry(r, l, 5, 12);
-const torGeo = (r, t, a = TAU, s = 24) => _gc[`t${r},${t},${a},${s}`] ||= new THREE.TorusGeometry(r, t, 8, s, a);
+const rboxGeo = (w, h, d, r) => _gc[`r${w},${h},${d},${r}`] ||= new Rbo(w, h, d, 2, r);
+const cylGeo = (a, b, h, s) => _gc[`c${a},${b},${h},${s}`] ||= new Cyl(a, b, h, s);
+const capGeo = (r, l) => _gc[`k${r},${l}`] ||= new Cap(r, l, 5, 12);
+const torGeo = (r, t, a = TAU, s = 24) => _gc[`t${r},${t},${a},${s}`] ||= new Tor(r, t, 8, s, a);
 const shade = (h, k) => { const c = col(h).clone(); return c.multiplyScalar(k); };
 const mixc = (a, b, t) => col(a).clone().lerp(col(b), t);
 
@@ -4448,7 +4460,7 @@ function buildSegment(bi, variant) {
         for (let j = 1; j < 9; j++) k.box(w + .32, .04, .32, shade(c, .8), 0, j * .55, 1.7); k.box(w + .4, .16, 1.9, '#8a5a34', 0, 2.75, 2.6, { r: [.1, 0, 0] }).box(w + .4, .24, 1.8, '#9a6a40', 0, .12, 2.6); for (const q of [-1, 0, 1]) if (q) k.box(.14, 2.7, .14, '#6b4630', q * w * .47, 1.4, 3.3);
         for (const q of [-1, 1]) k.box(.5, 1.2, .1, '#e0a35a', q * .28, 1.05, 1.9).box(1, 1.1, .1, '#ffd98a', q * 1.75, 1.6, 1.87, { glow: .4 }); k.rbox(2.8, .7, .12, .05, '#4a2f20', 0, 3.8, 1.92); for (let j = 0; j < 6; j++) k.box(.22, .34, .06, '#ffd98a', (j - 2.5) * .38, 3.8, 2); k.pop();
       }
-      else { k.push(s * 9.5, 0, -22, .5 * s); k.box(1.9, .8, 3.2, '#9a6a40', 0, 1.1, 0, { ao: .2 }); k.add(new THREE.CylinderGeometry(1.1, 1.1, 3, 14, 1, false, -Math.PI / 2, Math.PI), '#fff3dc', { p: [0, 1.5, 0], r: [-Math.PI / 2, 0, 0] }); wheels(k, 1.05, [-1.1, 1.1], .6); k.pop(); }
+      else { k.push(s * 9.5, 0, -22, .5 * s); k.box(1.9, .8, 3.2, '#9a6a40', 0, 1.1, 0, { ao: .2 }); k.add(new Cyl(1.1, 1.1, 3, 14, 1, false, -Math.PI / 2, Math.PI), '#fff3dc', { p: [0, 1.5, 0], r: [-Math.PI / 2, 0, 0] }); wheels(k, 1.05, [-1.1, 1.1], .6); k.pop(); }
       const h = 11 + R() * 8, x = s * (44 + R() * 14); // buttes rouges
       for (const [y, q, c] of [[0, 1, '#b8623f'], [.36, .84, '#cf7a4e'], [.7, .7, '#b8623f']]) k.cyl(9 * q, 9.6 * q, h * .36, c, x, h * (y + .18), -20, { seg: 9, flat: true });
     });
@@ -4541,7 +4553,7 @@ const bringe = (x, y, z) => {
 };
 // Membre arrondi avec assez d'anneaux pour porter les rayures
 const limb = (r, l) => _gc[`l${r},${l}`] ||= (() => {
-  const h = l + 2 * r, g = new THREE.CylinderGeometry(1, 1, h, 18, 26, true), a = g.attributes.position;
+  const h = l + 2 * r, g = new Cyl(1, 1, h, 18, 26, true), a = g.attributes.position;
   for (let i = 0; i < a.count; i++) { const e = Math.max(0, Math.abs(a.getY(i)) - l / 2) / r, k = r * Math.sqrt(Math.max(0, 1 - e * e)); a.setX(i, a.getX(i) * k); a.setZ(i, a.getZ(i) * k); }
   g.computeVertexNormals(); return g;
 })();
@@ -4549,7 +4561,7 @@ const limb = (r, l) => _gc[`l${r},${l}`] ||= (() => {
 // Boule de poils bouclés : sphère couverte de petites touffes rondes (bichon)
 const TOUFFE = .13;
 const houppe = (n, w, h) => _gc[`h${n}`] ||= (() => {
-  const g = new THREE.SphereGeometry(1, w, h), a = g.attributes.position, P = [], R = 2.15 / Math.sqrt(n);
+  const g = new Sph(1, w, h), a = g.attributes.position, P = [], R = 2.15 / Math.sqrt(n);
   for (let i = 0; i < n; i++) { const y = 1 - 2 * (i + .5) / n, r = Math.sqrt(1 - y * y), t = i * 2.39996; P.push([Math.cos(t) * r, y, Math.sin(t) * r]); }
   for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i), z = a.getZ(i); let m = 9; for (const p of P) m = Math.min(m, Math.hypot(x - p[0], y - p[1], z - p[2])); const k = 1 + TOUFFE * Math.sqrt(Math.max(0, 1 - (m / R) ** 2)); a.setXYZ(i, x * k, y * k, z * k); }
   g.computeVertexNormals(); return g;
@@ -4560,7 +4572,7 @@ const poils = (k, p, s, n = 26, w = 30, h = 22) => k.add(houppe(n, w, h), (x, y,
 // ---------- Doudou ----------
 // Torse d'une seule pièce : poitrail large, taille fine, croupe ronde
 function torso(boxer, fin = boxer) {
-  const g = new THREE.SphereGeometry(1, fin ? 56 : 30, fin ? 84 : 30); g.rotateX(Math.PI / 2); const a = g.attributes.position;
+  const g = new Sph(1, fin ? 56 : 30, fin ? 84 : 30); g.rotateX(Math.PI / 2); const a = g.attributes.position;
   for (let i = 0; i < a.count; i++) {
     const x = a.getX(i), y = a.getY(i), z = a.getZ(i), r = Math.hypot(x, y) || 1, e = Math.pow(Math.max(0, 1 - Math.abs(z) ** 3.2), .5);
     const w = boxer ? .285 + .095 * Math.exp(-((z + .5) ** 2) * 6) + .045 * Math.exp(-((z - .62) ** 2) * 9) - (y < 0 ? .05 * Math.exp(-((z - .3) ** 2) * 9) : 0) : .3 + .055 * Math.exp(-((z + .5) ** 2) * 7) + .035 * Math.exp(-((z - .6) ** 2) * 8);
@@ -4614,8 +4626,8 @@ function makeDog(coatId = 'boxer', hatId = 'rien') {
   const head = part(body, 0, .3, ZC, (k) => {
     if (T) { // Teckel : tête fine, long museau noir dessus et feu sur les côtés, pastilles au-dessus des yeux
       k.add(limb(.155, .26), A, { p: [0, -.02, .03], r: [.62, 0, 0] });
-      k.add(new THREE.SphereGeometry(1, 48, 40), (x, y, z) => A.clone().lerp(B, smooth((.25 - y) / .03) * smooth((-z - .2) / .07)), { p: [0, .3, -.15], s: [.27, .265, .29] });
-      k.add(new THREE.SphereGeometry(1, 56, 44), (x, y, z) => A.clone().lerp(B, smooth((.245 + Math.max(0, -z - .55) * .06 - y + Math.max(0, Math.abs(x) - .07) * .5) / .025)), { p: [0, .215, -.5], s: [.135, .11, .32] });
+      k.add(new Sph(1, 48, 40), (x, y, z) => A.clone().lerp(B, smooth((.25 - y) / .03) * smooth((-z - .2) / .07)), { p: [0, .3, -.15], s: [.27, .265, .29] });
+      k.add(new Sph(1, 56, 44), (x, y, z) => A.clone().lerp(B, smooth((.245 + Math.max(0, -z - .55) * .06 - y + Math.max(0, Math.abs(x) - .07) * .5) / .025)), { p: [0, .215, -.5], s: [.135, .11, .32] });
       k.ball(.062, '#0f0c12', 0, .25, -.81, { s: [1.1, .9, .85] }).ball(.016, '#ffffff', -.024, .278, -.85).ball(.07, '#5c2330', 0, .115, -.6, { s: [.8, .45, 1.3] });
       for (const q of [-1, 1]) {
         k.ball(.066, '#ffffff', q * .135, .355, -.365, { s: [.85, 1.02, .6] }).ball(.052, S.yeux, q * .135, .355, -.386, { s: [.88, 1.06, .6] }).ball(.032, '#120d10', q * .135, .355, -.41, { s: [1, 1.12, .5] }).ball(.017, '#ffffff', q * .135 + .018, .382, -.418);
@@ -4631,10 +4643,10 @@ function makeDog(coatId = 'boxer', hatId = 'rien') {
     }
     if (E) { // Épagneul : joues orange, large liste blanche, museau blanc moucheté, truffe brune
       k.add(limb(.195, .22), pie, { p: [0, .02, -.02], r: [.5, 0, 0] });
-      k.add(new THREE.SphereGeometry(1, 52, 44), (x, y, z) => A.clone().lerp(B, smooth((.06 + Math.max(0, .36 - y) * .75 + Math.sin(y * 30) * .006 - Math.abs(x)) / .025) * smooth((-z - .16) / .08)), { p: [0, .32, -.18], s: [.35, .335, .335] });
+      k.add(new Sph(1, 52, 44), (x, y, z) => A.clone().lerp(B, smooth((.06 + Math.max(0, .36 - y) * .75 + Math.sin(y * 30) * .006 - Math.abs(x)) / .025) * smooth((-z - .16) / .08)), { p: [0, .32, -.18], s: [.35, .335, .335] });
       const mus = (x, y, z) => B.clone().lerp(A, mouche(x * 1.3, y * 1.3, z * 1.3) * .8);
-      k.add(new THREE.SphereGeometry(1, 48, 40), mus, { p: [0, .215, -.53], s: [.17, .135, .25] });
-      for (const q of [-1, 1]) k.add(new THREE.SphereGeometry(1, 34, 28), mus, { p: [q * .075, .175, -.62], s: [.105, .1, .125] });
+      k.add(new Sph(1, 48, 40), mus, { p: [0, .215, -.53], s: [.17, .135, .25] });
+      for (const q of [-1, 1]) k.add(new Sph(1, 34, 28), mus, { p: [q * .075, .175, -.62], s: [.105, .1, .125] });
       k.ball(.07, '#7a3f30', 0, .3, -.755, { s: [1.2, .9, .85] }).ball(.018, '#ffffff', -.028, .332, -.8).ball(.085, '#5c2330', 0, .1, -.6, { s: [.95, .5, 1] });
       for (const q of [-1, 1]) {
         k.ball(.075, '#ffffff', q * .165, .385, -.452, { s: [.85, 1.02, .6] }).ball(.058, S.yeux, q * .165, .385, -.476, { s: [.88, 1.08, .6] }).ball(.034, '#1c1210', q * .165, .385, -.503, { s: [1, 1.15, .5] }).ball(.02, '#ffffff', q * .165 + .022, .415, -.512);
@@ -4644,7 +4656,7 @@ function makeDog(coatId = 'boxer', hatId = 'rien') {
     }
     if (X) { // Boxer : crâne carré, museau court et large, babines, masque noir et liste blanche
       k.add(limb(.215, .2), (x, y, z) => z < -.13 ? B : rob(x, y, z + y), { p: [0, .02, -.02], r: [.5, 0, 0] });
-      k.add(new THREE.SphereGeometry(1, 56, 48), (x, y, z) => {
+      k.add(new Sph(1, 56, 48), (x, y, z) => {
         const liste = smooth((.045 + Math.max(0, y - .5) * .12 - Math.abs(x)) / .02) * smooth((-z - .22) / .06);
         const masque = smooth((.37 - y + Math.max(0, .2 - Math.abs(x)) * .1) / .07) * smooth((-z - .3) / .08);
         return rob(x * .8, y, z * .75 + y * .35).lerp(N, masque).lerp(B, liste);
@@ -4652,7 +4664,7 @@ function makeDog(coatId = 'boxer', hatId = 'rien') {
       k.add(rboxGeo(.4, .25, .27, .1), (x) => N.clone().lerp(B, smooth((.05 - Math.abs(x)) / .02)), { p: [0, .235, -.5] });
       // Babines : noires en haut, blanches autour de la bouche
       const babines = (x, y, z) => N.clone().lerp(B, smooth((-z - .5) / .05) * smooth((.22 + Math.sin(x * 38 + y * 20) * .005 - y - Math.max(0, Math.abs(x) - .09) * .9) / .034));
-      for (const q of [-1, 1]) k.add(_gc.babine ||= new THREE.SphereGeometry(1, 72, 56), babines, { p: [q * .115, .165, -.545], s: [.135, .142, .1215], r: [0, 0, q * .15] });
+      for (const q of [-1, 1]) k.add(_gc.babine ||= new Sph(1, 72, 56), babines, { p: [q * .115, .165, -.545], s: [.135, .142, .1215], r: [0, 0, q * .15] });
       k.ball(.1, B, 0, .085, -.535, { s: [1.25, .62, .95] }).ball(.09, '#0d0a0d', 0, .325, -.635, { s: [1.3, .85, .8] }).ball(.02, '#ffffff', -.035, .36, -.695);
       k.ball(.05, '#5c2330', 0, .125, -.625, { s: [1.6, .5, .6] });
       for (const q of [-1, 1]) {
@@ -4667,7 +4679,7 @@ function makeDog(coatId = 'boxer', hatId = 'rien') {
       const blaze = smooth((.07 + Math.max(0, .3 - y) * .5 - Math.abs(x)) / .04) * smooth((-z - .3) / .08);
       return A.clone().lerp(B, blaze);
     };
-    k.add(new THREE.SphereGeometry(1, 28, 22), face, { p: [0, .32, -.18], s: [.37, .34, .34], ...O });
+    k.add(new Sph(1, 28, 22), face, { p: [0, .32, -.18], s: [.37, .34, .34], ...O });
     k.ball(.2, B, 0, .2, -.5, { s: [.95, .72, 1.05] }).ball(.12, B, -.1, .17, -.56).ball(.12, B, .1, .17, -.56);
     k.ball(.075, '#1c1924', 0, .29, -.69, { s: [1.25, .9, .9] }).ball(.02, '#ffffff', -.03, .325, -.74);
     k.ball(.1, '#5c2330', 0, .1, -.55, { s: [.9, .5, 1] });
@@ -4701,10 +4713,10 @@ function makeDog(coatId = 'boxer', hatId = 'rien') {
   const leg = (x, z, back) => {
     if (T) { x *= .82; z += back ? .2 : -.17; }
     const up = part(body, x, back ? -.08 : -.1, z, (k) => {
-      if (X) { const f = (a, b, c) => rob(a, b, b * .8 + c * .4 + z); if (back) k.add(_gc.cuisse ||= new THREE.SphereGeometry(1, 30, 30), f, { p: [0, -.02, .02], s: [.13, .235, .19] }); k.add(limb(back ? .092 : .102, .2), f, { p: [0, -.14, 0] }); return; }
+      if (X) { const f = (a, b, c) => rob(a, b, b * .8 + c * .4 + z); if (back) k.add(_gc.cuisse ||= new Sph(1, 30, 30), f, { p: [0, -.02, .02], s: [.13, .235, .19] }); k.add(limb(back ? .092 : .102, .2), f, { p: [0, -.14, 0] }); return; }
       if (T) { k.ball(back ? .15 : .13, A, 0, back ? 0 : .01, .01, { s: [.62, 1, back ? 1.1 : .95] }).add(limb(.078, .08), A, { p: [0, -.09, 0] }); return; }
       if (F) { poils(k, [0, -.08, .01], back ? [.13, .22, .17] : [.12, .2, .13], 24, 28, 20); return; }
-      if (E) { const f = (a, b, c) => pie(a + x, b - .1, c + z); if (back) k.add(_gc.cuisse ||= new THREE.SphereGeometry(1, 30, 30), f, { p: [0, -.02, .02], s: [.12, .215, .18] }); k.add(limb(.09, .2), f, { p: [0, -.14, 0] }); for (let i = 0; i < 3; i++) k.ball(.06, B, 0, -.12 - i * .075, .1 - i * .008, { s: [.4, 1.2, .8], r: [-.5, 0, 0] }); return; }
+      if (E) { const f = (a, b, c) => pie(a + x, b - .1, c + z); if (back) k.add(_gc.cuisse ||= new Sph(1, 30, 30), f, { p: [0, -.02, .02], s: [.12, .215, .18] }); k.add(limb(.09, .2), f, { p: [0, -.14, 0] }); for (let i = 0; i < 3; i++) k.ball(.06, B, 0, -.12 - i * .075, .1 - i * .008, { s: [.4, 1.2, .8], r: [-.5, 0, 0] }); return; }
       if (back) k.ball(.17, A, 0, -.02, .02, { s: [.72, 1.25, 1.05], ...O });
       k.add(capGeo(.092, .2), S.taches ? A : A, { p: [0, -.14, 0], ...O });
     });
@@ -4743,27 +4755,27 @@ function makeDog(coatId = 'boxer', hatId = 'rien') {
   if (hatId === 'fete') H((k) => { k.add(_gc.fete ||= new THREE.ConeGeometry(.19, .5, 20, 5), (x, y) => Math.floor(y * 10) % 2 ? col('#ffd23f') : col('#7a5ce0'), { p: [0, .2, 0] }).ball(.075, '#ff5f9e', 0, .46, 0); });
   if (hatId === 'pirate') H((k) => {
     k.ball(.27, '#241f38', 0, .02, 0, { s: [1, .8, 1] });
-    k.add(new THREE.SphereGeometry(1, 20, 10, 0, Math.PI), '#241f38', { p: [0, .02, -.08], r: [0, Math.PI, 0], s: [.44, .32, .16] }).add(new THREE.SphereGeometry(1, 20, 10, 0, Math.PI), '#241f38', { p: [0, .02, .08], s: [.44, .32, .16] });
+    k.add(new Sph(1, 20, 10, 0, Math.PI), '#241f38', { p: [0, .02, -.08], r: [0, Math.PI, 0], s: [.44, .32, .16] }).add(new Sph(1, 20, 10, 0, Math.PI), '#241f38', { p: [0, .02, .08], s: [.44, .32, .16] });
     for (const z of [-.25, .25]) k.ball(.07, '#ffffff', 0, .12, z, { s: [1, 1, .3] }).box(.24, .035, .02, '#ffffff', 0, .02, z, { r: [0, 0, .4] }).box(.24, .035, .02, '#ffffff', 0, .02, z, { r: [0, 0, -.4] });
   });
-  if (hatId === 'casquette') H((k) => { k.add(new THREE.SphereGeometry(1, 22, 12, 0, TAU, 0, Math.PI / 2), '#2f8fe0', { p: [0, -.03, 0], s: [.3, .25, .3] }).ball(.035, '#ffffff', 0, .22, 0).cyl(.24, .24, .035, '#e8343f', 0, 0, -.22, { seg: 22, s: [1, 1, 1.15] }).ball(.09, '#ffffff', 0, .08, -.265, { s: [1, 1, .4] }); });
+  if (hatId === 'casquette') H((k) => { k.add(new Sph(1, 22, 12, 0, TAU, 0, Math.PI / 2), '#2f8fe0', { p: [0, -.03, 0], s: [.3, .25, .3] }).ball(.035, '#ffffff', 0, .22, 0).cyl(.24, .24, .035, '#e8343f', 0, 0, -.22, { seg: 22, s: [1, 1, 1.15] }).ball(.09, '#ffffff', 0, .08, -.265, { s: [1, 1, .4] }); });
   if (hatId === 'bouee') part(body, 0, .02, .1, (k) => { k.add(torGeo(.43, .13, TAU, 32), (x, y) => Math.floor((Math.atan2(y, x) / TAU + 1) * 8) % 2 ? col('#ffffff') : col('#ff6a3a')); }).scale.setScalar(T ? .84 : 1);
   if (hatId === 'feuilles') H((k) => { for (let i = 0; i < 13; i++) { const a = i / 13 * TAU; k.add(CONE, ['#e8622c', '#f7b844', '#c93f34'][i % 3], { p: [Math.cos(a) * .25, .05 + (i % 2) * .05, Math.sin(a) * .25], r: [Math.sin(a) * .5, -a, -Math.cos(a) * .5], s: [.045, .24, .1], flat: true }); if (i % 3 === 0) k.ball(.04, '#e8343f', Math.cos(a) * .27, .02, Math.sin(a) * .27); } });
   if (hatId === 'casque') part(head, 0, .32, -.14, (k) => { k.add(torGeo(.4, .04, Math.PI), '#2a2654'); for (const q of [-1, 1]) k.cyl(.15, .15, .1, '#2a2654', q * .39, 0, 0, { r: [0, 0, Math.PI / 2], seg: 18 }).cyl(.1, .1, .12, '#35e0ff', q * .4, 0, 0, { r: [0, 0, Math.PI / 2], seg: 18, glow: 2.5 }); }).scale.setScalar(F ? 1.14 : T ? .78 : 1);
   if (hatId === 'echarpe') part(body, 0, T ? .27 : .2, ZC, (k) => { const c = (x, y, z) => Math.floor((z + y + 3) * 9) % 2 ? col('#ffffff') : col('#e8343f'); k.add(torGeo(.255, .09), '#e8343f', { r: [Math.PI / 2 - .45, 0, 0] }).rbox(.17, .05, .62, .02, c, .16, .16, .42, { r: [.12, .2, 0] }).rbox(.17, .05, .5, .02, c, -.02, .19, .36, { r: [.2, -.15, 0] }); }).scale.setScalar(cou);
   if (hatId === 'clown') { part(head, 0, X ? .3 : E ? .3 : T ? .22 : .28, X ? -.72 : E ? -.82 : T ? -.86 : -.76, (k) => k.ball(.115, '#ff2f45', 0, 0, 0, { glow: 1.5 }).ball(.03, '#ffffff', -.04, .05, -.09)); H((k) => { for (const q of [-1, 1]) for (const [x, y, z, w] of [[.2, 0, 0, .13], [.29, .07, .05, .1], [.27, -.06, .08, .1], [.2, .1, .07, .1]]) k.ball(w, ['#ff7a2b', '#ff9a3c'][w > .11 ? 0 : 1], q * x, y, z); k.add(CONE, '#3aa7e0', { p: [0, .16, 0], s: [.12, .3, .12] }).ball(.05, '#ffd23f', 0, .33, 0); }); }
   if (hatId === 'cowboy') H((k) => { k.cyl(.44, .44, .035, '#a8683a', 0, -.01, 0, { seg: 26, s: [1, 1, .85] }).cyl(.17, .235, .26, '#b5743f', 0, .13, 0, { seg: 20 }).ball(.17, '#b5743f', 0, .25, 0, { s: [1, .35, 1] }).cyl(.238, .243, .06, '#4a2f20', 0, .05, 0, { seg: 20 }).add(DOD, '#ffd23f', { p: [0, .06, -.24], s: [.05, .05, .02] }); for (const q of [-1, 1]) k.rbox(.07, .12, .6, .03, '#a8683a', q * .4, .05, 0, { r: [0, 0, q * -.35] }); });
-  if (hatId === 'explorateur') H((k) => { k.add(new THREE.SphereGeometry(1, 24, 12, 0, TAU, 0, Math.PI / 2), '#e8d8a8', { p: [0, 0, 0], s: [.28, .27, .3] }).cyl(.36, .4, .04, '#dcc890', 0, -.01, -.02, { seg: 26, s: [1, 1, 1.12] }).cyl(.284, .288, .05, '#8a5a34', 0, .04, 0, { seg: 24, s: [1, 1, 1.06] }).ball(.035, '#c9b070', 0, .28, 0).cyl(.07, .07, .06, '#4a4f66', 0, .12, -.29, { r: [Math.PI / 2, 0, 0], seg: 16 }).cyl(.055, .055, .07, '#fff6cf', 0, .12, -.3, { r: [Math.PI / 2, 0, 0], seg: 16, glow: 2.5 }); });
+  if (hatId === 'explorateur') H((k) => { k.add(new Sph(1, 24, 12, 0, TAU, 0, Math.PI / 2), '#e8d8a8', { p: [0, 0, 0], s: [.28, .27, .3] }).cyl(.36, .4, .04, '#dcc890', 0, -.01, -.02, { seg: 26, s: [1, 1, 1.12] }).cyl(.284, .288, .05, '#8a5a34', 0, .04, 0, { seg: 24, s: [1, 1, 1.06] }).ball(.035, '#c9b070', 0, .28, 0).cyl(.07, .07, .06, '#4a4f66', 0, .12, -.29, { r: [Math.PI / 2, 0, 0], seg: 16 }).cyl(.055, .055, .07, '#fff6cf', 0, .12, -.3, { r: [Math.PI / 2, 0, 0], seg: 16, glow: 2.5 }); });
   if (hatId === 'couronne') H((k) => { k.add(cylGeoOpen(.22, .19, .15), '#ffc21f', { p: [0, .05, 0], glow: 2.5 }); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; k.add(CONE, '#ffc21f', { p: [Math.cos(a) * .2, .19, Math.sin(a) * .2], s: [.06, .16, .06], glow: 2.5 }).ball(.032, i % 2 ? '#ff4f7a' : '#35c8ff', Math.cos(a) * .215, .05, Math.sin(a) * .215, { glow: 2.5 }); } });
   let anim = null;
   if (hatId === 'cone') { // La fameuse collerette
     const g = new THREE.Group(); g.position.set(0, T ? .2 : .16, T ? -.02 : .02); g.rotation.x = -1.2; g.scale.setScalar(F ? 1.12 : T ? .82 : 1); head.add(g);
-    const k = new Kit(), c = _gc.cone ||= new THREE.CylinderGeometry(.68, .27, .62, 30, 1, true); k.add(c, (x, y) => y > .27 ? col('#2fa8f0') : col('#f2f8ff'), { p: [0, .3, 0] }).add(torGeo(.68, .022, TAU, 32), '#2fa8f0', { p: [0, .61, 0], r: [Math.PI / 2, 0, 0] });
+    const k = new Kit(), c = _gc.cone ||= new Cyl(.68, .27, .62, 30, 1, true); k.add(c, (x, y) => y > .27 ? col('#2fa8f0') : col('#f2f8ff'), { p: [0, .3, 0] }).add(torGeo(.68, .022, TAU, 32), '#2fa8f0', { p: [0, .61, 0], r: [Math.PI / 2, 0, 0] });
     g.add(k.mesh(MAT2, .5));
   }
   if (hatId === 'moustache') part(head, 0, X ? .245 : E ? .225 : T ? .155 : F ? .2 : .215, X ? -.675 : E ? -.775 : T ? -.79 : F ? -.7 : -.7, (k) => { for (const q of [-1, 1]) for (let i = 0; i < 16; i++) { const u = i / 15; k.ball(.068 * (1 - u * .72), '#f2b23a', q * (.045 + u * .25), -.02 - Math.sin(u * 2.6) * .05 + u ** 3 * .17, u * .09, { s: [1.1, 1, .8] }); } }).scale.setScalar(T ? .8 : 1);
   if (hatId === 'helice') {
-    const g = H((k) => { k.add(new THREE.SphereGeometry(1, 28, 12, 0, TAU, 0, Math.PI / 2), (x, y, z) => col(['#e8343f', '#ffd23f', '#2f8fe0', '#5fae2e'][Math.floor((Math.atan2(z, x) / TAU + 1) * 8) % 4]), { p: [0, -.04, 0], s: [.3, .26, .3] }).cyl(.22, .22, .03, '#2f8fe0', 0, -.01, -.2, { seg: 20, s: [1, 1, 1.1] }).cyl(.018, .018, .16, '#5a5670', 0, .28, 0); });
+    const g = H((k) => { k.add(new Sph(1, 28, 12, 0, TAU, 0, Math.PI / 2), (x, y, z) => col(['#e8343f', '#ffd23f', '#2f8fe0', '#5fae2e'][Math.floor((Math.atan2(z, x) / TAU + 1) * 8) % 4]), { p: [0, -.04, 0], s: [.3, .26, .3] }).cyl(.22, .22, .03, '#2f8fe0', 0, -.01, -.2, { seg: 20, s: [1, 1, 1.1] }).cyl(.018, .018, .16, '#5a5670', 0, .28, 0); });
     const h = part(g, 0, .36, 0, (k) => { for (const q of [-1, 1]) k.ball(.2, q > 0 ? '#ffd23f' : '#e8343f', q * .19, 0, 0, { s: [1, .1, .3], r: [q * .35, 0, 0] }); k.ball(.045, '#ffffff', 0, .01, 0); }); anim = (t) => { h.rotation.y = t * 15; };
   }
   if (hatId === 'hotdog') part(body, 0, .02, T ? .1 : .12, (k) => { const L = T ? 1.75 : 1.3; for (const q of [-1, 1]) k.add(limb(.17, .5), (x, y) => col(y > .1 ? '#f0b464' : '#d98c3a'), { p: [q * .32, .02, 0], r: [Math.PI / 2, 0, 0], s: [1, L, 1.55] }); for (let i = 0; i < 17; i++) { const u = i / 16 - .5; k.ball(.062, '#ffcf1f', Math.sin(i * 1.15) * .11, (F ? .37 : T ? .33 : .32) - u * u * .1, u * .72 * L, { s: [1.1, .8, 1.3] }); } }).scale.setScalar(F ? 1.08 : T ? .84 : 1);
@@ -4774,7 +4786,7 @@ function makeDog(coatId = 'boxer', hatId = 'rien') {
   });
   if (hatId === 'ovni') {
     const g = new THREE.Group(); H(() => {}).add(g); part(g, 0, 0, 0, (k) => { k.ball(.4, '#aab4c8', 0, 0, 0, { s: [1, .24, 1] }).ball(.3, '#dfe6f2', 0, .05, 0, { s: [1, .2, 1] }).ball(.17, '#8ff0ff', 0, .1, 0, { glow: 2.5 }).ball(.075, '#6fdc4a', 0, .17, -.06, { s: [1, 1.2, 1], glow: 2.5 }); for (const q of [-1, 1]) k.ball(.022, '#17131c', q * .03, .2, -.128); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; k.ball(.036, ['#ff5a6e', '#ffd23f', '#5fe08a'][i % 3], Math.cos(a) * .355, -.02, Math.sin(a) * .355, { glow: 2.5 }); } });
-    const f = new THREE.Mesh(_gc.rayon ||= new THREE.CylinderGeometry(.1, .3, .4, 20, 1, true), _gc.rayonM ||= new THREE.MeshBasicMaterial({ color: '#a8ffd0', transparent: true, opacity: .3, side: THREE.DoubleSide, depthWrite: false })); f.position.y = -.24; g.add(f);
+    const f = new THREE.Mesh(_gc.rayon ||= new Cyl(.1, .3, .4, 20, 1, true), _gc.rayonM ||= new THREE.MeshBasicMaterial({ color: '#a8ffd0', transparent: true, opacity: .3, side: THREE.DoubleSide, depthWrite: false })); f.position.y = -.24; g.add(f);
     anim = (t) => { g.position.set(Math.sin(t * 1.7) * .05, .42 + Math.sin(t * 2.6) * .045, .02); g.rotation.set(Math.sin(t * 2.1) * .09, t * 1.6, Math.cos(t * 1.9) * .09); }; anim(0);
   }
   if (hatId === 'glace') H((k) => { k.ball(.27, '#5aa8e8', 0, .05, 0, { s: [1.05, .62, 1] }).cyl(.1, .12, .1, '#f4f6fa', 0, .23, 0, { seg: 16 }).cyl(.075, .075, .05, '#e8343f', 0, .3, 0, { seg: 16 }); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; k.ball(.032, '#ffffff', Math.cos(a) * .23, .1, Math.sin(a) * .22, { s: [1, 1, 1] }); } }).rotation.z = -.16;
@@ -4783,7 +4795,7 @@ function makeDog(coatId = 'boxer', hatId = 'rien') {
   if (hatId === 'nuit') H((k) => { const f = (x, y, z) => Math.floor((y + x * .5 + 3) * 10) % 2 ? col('#ffffff') : col('#4f7fd8'); k.add(torGeo(.24, .06), '#ffffff', { r: [Math.PI / 2, 0, 0] }); for (const [x, y, z, q] of [[0, .08, 0, .235], [.03, .19, .03, .195], [.1, .28, .06, .155], [.2, .32, .09, .12], [.3, .29, .11, .095], [.37, .21, .12, .075]]) k.ball(q, f, x, y, z); k.ball(.085, '#ffd23f', .4, .1, .12, { glow: 1 }); });
   if (hatId === 'culotte') H((k) => { // Portée fièrement, une oreille dans chaque trou
     const c = (x, y, z) => { const u = ((x * 9) % 1 + 1) % 1 - .5, v = ((z * 9 + y * 5) % 1 + 1) % 1 - .5; return Math.hypot(u, v) < .24 ? col('#ff4f7a') : col('#ffffff'); };
-    k.add(new THREE.SphereGeometry(1, 64, 40, 0, TAU, 0, Math.PI * .5), c, { p: [0, -.11, .02], s: [.375, .24, .36] }).add(torGeo(.365, .035, TAU, 36), '#ff4f7a', { p: [0, -.11, .02], r: [Math.PI / 2, 0, 0] });
+    k.add(new Sph(1, 64, 40, 0, TAU, 0, Math.PI * .5), c, { p: [0, -.11, .02], s: [.375, .24, .36] }).add(torGeo(.365, .035, TAU, 36), '#ff4f7a', { p: [0, -.11, .02], r: [Math.PI / 2, 0, 0] });
     for (const q of [-1, 1]) k.add(torGeo(.11, .025, TAU, 20), '#ff4f7a', { p: [q * .29, -.01, .06], r: [0, Math.PI / 2, q * -.6] }); k.add(CONE, '#ff4f7a', { p: [-.045, -.09, -.37], r: [0, 0, -Math.PI / 2], s: [.04, .08, .03] }).add(CONE, '#ff4f7a', { p: [.045, -.09, -.37], r: [0, 0, Math.PI / 2], s: [.04, .08, .03] });
   });
   // Cape du mode Super Doudou
@@ -4795,7 +4807,7 @@ function makeDog(coatId = 'boxer', hatId = 'rien') {
   if (F) { root.scale.setScalar(.9); cape.position.y = .36; }
   return { bas: T ? .24 : 0, courbe: F ? -.62 : T ? -.16 : -.28, root, body, head, ears, legs, tail, tongue, collar, cape, capeM, capeP, anim, ph: 0, blink: 0 };
 }
-const cylGeoOpen = (a, b, h) => _gc[`o${a}`] ||= new THREE.CylinderGeometry(a, b, h, 20, 1);
+const cylGeoOpen = (a, b, h) => _gc[`o${a}`] ||= new Cyl(a, b, h, 20, 1);
 
 // Pose de Doudou selon son état : idle | run | jump | slide | fly | ko
 function poseDog(d, st, t, dt, spd = 15, vy = 0, fatigue = 0) {
@@ -4870,7 +4882,7 @@ const OBJ = [
   [(k, o) => { k.add(torGeo(.27, .15, TAU, 28), '#e0a35a', o).add(torGeo(.27, .14, TAU, 28), '#ff7fb8', { p: [0, 0, .045], ...o }); for (let i = 0; i < 14; i++) { const a = i * 2.4; k.box(.08, .025, .025, ['#ffffff', '#ffd23f', '#5fd0ff'][i % 3], Math.cos(a) * (.23 + i % 3 * .04), Math.sin(a) * (.23 + i % 3 * .04), .19, { r: [0, 0, a * 2], ...o }); } },
     (k, o) => { k.cyl(.44, .44, .04, '#2a2736', 0, 0, 0, { r: [Math.PI / 2, 0, 0], seg: 32, ...o }).cyl(.16, .16, .05, '#ff4f7a', 0, 0, 0, { r: [Math.PI / 2, 0, 0], seg: 24, ...o }).cyl(.03, .03, .06, '#ffffff', 0, 0, 0, { r: [Math.PI / 2, 0, 0], ...o }); for (const r of [.24, .32, .39]) k.add(torGeo(r, .008, TAU, 32), '#5a5670', { p: [0, 0, .022], ...o }); },
     (k, o) => { k.rbox(.44, .38, .34, .07, '#5fd0c8', 0, -.12, 0, o).rbox(.38, .3, .32, .07, '#e6e8ee', 0, .26, 0, o).box(.03, .16, .03, '#8a83bd', 0, .47, 0, o).ball(.05, '#ff4a4a', 0, .56, 0, o); for (const q of [-1, 1]) k.ball(.055, '#17142b', q * .09, .28, .16, o).rbox(.1, .3, .12, .04, '#8a83bd', q * .29, -.12, 0, o).rbox(.14, .14, .2, .04, '#8a83bd', q * .12, -.38, .02, o); },
-    (k, o) => { const g = _gc.pizza ||= new THREE.CylinderGeometry(.8, .8, .07, 14, 1, false, -.36, .72); k.add(g, '#ffd05a', { p: [0, .42, 0], r: [Math.PI / 2, 0, 0], ...o }); for (let i = 0; i < 7; i++) { const a = -.36 + i / 6 * .72; k.ball(.085, '#c9803a', Math.sin(a) * .8, .42 - Math.cos(a) * .8, .01, o); } for (const [x, y] of [[0, -.18], [-.12, .02], [.09, .08], [.12, -.22]]) k.cyl(.075, .075, .03, '#d8322e', x, y, .045, { r: [Math.PI / 2, 0, 0], seg: 14, ...o }); k.ball(.03, '#4f9a3a', -.05, -.1, .05).ball(.03, '#4f9a3a', .03, .2, .05); },
+    (k, o) => { const g = _gc.pizza ||= new Cyl(.8, .8, .07, 14, 1, false, -.36, .72); k.add(g, '#ffd05a', { p: [0, .42, 0], r: [Math.PI / 2, 0, 0], ...o }); for (let i = 0; i < 7; i++) { const a = -.36 + i / 6 * .72; k.ball(.085, '#c9803a', Math.sin(a) * .8, .42 - Math.cos(a) * .8, .01, o); } for (const [x, y] of [[0, -.18], [-.12, .02], [.09, .08], [.12, -.22]]) k.cyl(.075, .075, .03, '#d8322e', x, y, .045, { r: [Math.PI / 2, 0, 0], seg: 14, ...o }); k.ball(.03, '#4f9a3a', -.05, -.1, .05).ball(.03, '#4f9a3a', .03, .2, .05); },
     (k, o) => { const R = seeded(4), P = ['#ffffff', '#cfd8ea', '#8fd8ff', '#ffb0e0', '#9aa6c4']; k.ball(.34, '#8a93ab', 0, -.04, 0, o); for (let i = 1; i < 9; i++) { const b = i / 9 * Math.PI, n = Math.max(4, Math.round(Math.sin(b) * 15)); for (let j = 0; j < n; j++) { const a = j / n * TAU; k.box(.105, .1, .03, P[Math.floor(R() * 5)], Math.sin(a) * Math.sin(b) * .345, Math.cos(b) * .345 - .04, Math.cos(a) * Math.sin(b) * .345, { r: [0, a, 0], ...o }); } } k.cyl(.04, .06, .1, '#5a5670', 0, .35, 0, o).cyl(.012, .012, .25, '#5a5670', 0, .48, 0, o); }],
   [(k, o) => k.ball(.26, '#ffc21f', 0, .08, 0, o).cyl(.24, .38, .3, '#ffc21f', 0, -.1, 0, { seg: 22, ...o }).cyl(.4, .4, .05, '#e8a010', 0, -.26, 0, { seg: 22, ...o }).ball(.09, '#8a5a14', 0, -.32, 0, o).add(torGeo(.08, .03), '#e8343f', { p: [0, .38, 0], ...o }),
     (k, o) => k.ball(.28, '#e8343f', 0, .08, 0, { s: [.85, 1.15, .5], ...o }).ball(.13, '#e8343f', .25, 0, 0, { s: [.75, 1.25, .8], r: [0, 0, -.6], ...o }).rbox(.44, .17, .3, .07, '#ffffff', 0, -.27, 0, o).add(DOD, '#ffffff', { p: [0, .12, .13], s: .07, ...o }),
@@ -4946,9 +4958,9 @@ const MODELS = {
   },
   chat(c) { // Chat assis qui regarde Doudou
     const k = new Kit(), W = '#fff6ea', stripe = (x, y, z) => (Math.sin(y * 22 + Math.abs(x) * 6) > .62 && z < .12) ? shade(c, .68) : col(c);
-    k.add(new THREE.SphereGeometry(1, 20, 20), stripe, { p: [0, .32, -.04], s: [.3, .36, .32] }).ball(.18, W, 0, .32, .18, { s: [.95, 1.3, .6] });
+    k.add(new Sph(1, 20, 20), stripe, { p: [0, .32, -.04], s: [.3, .36, .32] }).ball(.18, W, 0, .32, .18, { s: [.95, 1.3, .6] });
     for (const q of [-1, 1]) k.add(capGeo(.07, .24), c, { p: [q * .12, .18, .24] }).ball(.09, W, q * .12, .06, .28, { s: [1, .7, 1.2] });
-    k.add(new THREE.SphereGeometry(1, 20, 16), stripe, { p: [0, .83, .05], s: [.31, .27, .26] }).ball(.11, W, -.07, .75, .27).ball(.11, W, .07, .75, .27).ball(.035, '#ff8fa3', 0, .81, .37);
+    k.add(new Sph(1, 20, 16), stripe, { p: [0, .83, .05], s: [.31, .27, .26] }).ball(.11, W, -.07, .75, .27).ball(.11, W, .07, .75, .27).ball(.035, '#ff8fa3', 0, .81, .37);
     for (const q of [-1, 1]) {
       k.add(CONE, c, { p: [q * .19, 1.1, .03], s: [.11, .24, .08], r: [0, 0, -q * .22] }).add(CONE, '#ffb3bd', { p: [q * .19, 1.09, .07], s: [.065, .16, .05], r: [0, 0, -q * .22] });
       k.ball(.062, '#c8f04a', q * .12, .89, .255, { s: [1, 1, .6], glow: 2.5 }).ball(.032, '#1c1924', q * .12, .89, .29, { s: [.55, 1.35, .5] });
@@ -5023,7 +5035,7 @@ const MODELS = {
   // Nouveaux adversaires
   voleur() { // Chat de gouttière masqué, vu de dos, un gros os doré en travers de la gueule
     const k = new Kit(), c = '#4a4a62', W = '#e6e2ee', st = (x, y, z) => Math.sin(z * 17) > .45 ? col('#2f2f44') : col(c); k.push(0, 0, 0, 0, 1.3);
-    k.add(new THREE.SphereGeometry(1, 20, 22), st, { p: [0, .5, .1], s: [.27, .27, .52] }); for (const q of [-1, 1]) for (const z of [-.24, .42]) k.add(capGeo(.075, .24), c, { p: [q * .16, .22, z], r: [z < 0 ? -.5 : .5, 0, 0] }).ball(.085, W, q * .16, .06, z + (z < 0 ? -.12 : .1));
+    k.add(new Sph(1, 20, 22), st, { p: [0, .5, .1], s: [.27, .27, .52] }); for (const q of [-1, 1]) for (const z of [-.24, .42]) k.add(capGeo(.075, .24), c, { p: [q * .16, .22, z], r: [z < 0 ? -.5 : .5, 0, 0] }).ball(.085, W, q * .16, .06, z + (z < 0 ? -.12 : .1));
     k.ball(.28, c, 0, .8, -.42).add(torGeo(.27, .065, TAU, 24), '#17142b', { p: [0, .84, -.42], r: [Math.PI / 2, 0, 0] }).box(.1, .3, .05, '#17142b', .1, .68, -.12, { r: [.5, 0, .3] }).box(.1, .24, .05, '#17142b', -.04, .7, -.12, { r: [.5, 0, -.2] });
     for (const q of [-1, 1]) k.add(CONE, c, { p: [q * .17, 1.09, -.4], s: [.1, .24, .08], r: [0, 0, -q * .2] }); for (let i = 0; i < 9; i++) k.ball(.07, i > 6 ? W : c, Math.sin(i * .5) * .12, .6 + i * .095, .56 + Math.sin(i * .45) * .12);
     k.push(0, .74, -.66, 0, 1.9); k.add(capGeo(.075, .34), '#ffc21f', { r: [0, 0, Math.PI / 2], glow: 2.5 }); for (const x of [-1, 1]) for (const y of [-1, 1]) k.ball(.115, '#ffc21f', x * .23, y * .085, 0, { glow: 2.5 }); k.pop(); k.pop(); return k;
@@ -5213,10 +5225,11 @@ const densite = (d) => { const m = MD(); return clamp(m.dens0 + d / m.dens, 0, m
 const LANES = [-2.2, 0, 2.2];
 const coarse = matchMedia('(pointer: coarse)').matches;
 // ---------- Fluidité : paliers de qualité ----------
-// 5 = rendu complet. Le jeu descend tout seul d'un palier quand le téléphone peine, et s'en souvient au lancement suivant.
+// 6 = rendu complet. Le jeu descend tout seul d'un palier quand le téléphone peine, et s'en souvient au lancement suivant.
 // px : finesse maximale | ombre : 2 complètes, 1 légères, 0 simples ronds au sol | vue : distance visible | brume : début et fin
 // loin : distance à partir de laquelle les petits détails du décor et des os sont retirés | petit : taille des formes retirées | hud : images entre deux mises à jour des compteurs
 const PALIERS = [
+  { px: .55, ombre: 0, vue: 105, brume: [36, 95], loin: 20, petit: 1.6, meteo: .2, hud: 6 },
   { px: .7, ombre: 0, vue: 110, brume: [38, 100], loin: 25, petit: 1.3, meteo: .35, hud: 4 },
   { px: .85, ombre: 0, vue: 130, brume: [42, 118], loin: 25, petit: 1.3, meteo: .5, hud: 3 },
   { px: 1, ombre: 0, vue: VIEW, brume: [45, 150], loin: 40, petit: 0.9, meteo: .7, hud: 2 },
@@ -5224,16 +5237,13 @@ const PALIERS = [
   { px: 1.45, ombre: 2, vue: VIEW, brume: [45, 150], loin: 90, petit: 0.6, meteo: 1, hud: 1 },
   { px: coarse ? 1.75 : 2, ombre: 2, vue: VIEW, brume: [45, 150], loin: Infinity, petit: 0, meteo: 1, hud: 1 },
 ];
-const MAXP = PALIERS.length - 1, KEYP = KEY + '_palier', SEMAINE = 6048e5;
+const MAXP = PALIERS.length - 1, SEMAINE = 6048e5;
 function palierDepart() {
-  try {
-    const v = JSON.parse(localStorage.getItem(KEYP));
-    if (v && v.p >= 0 && v.p <= MAXP) return Date.now() - v.t > SEMAINE ? Math.min(MAXP, v.p + 1) : v.p;   // une fois par semaine, on retente un cran plus beau
-  } catch (e) { /* stockage bloqué */ }
-  return coarse && (navigator.deviceMemory || 8) <= 3 ? 3 : MAXP;
+  const v = palierRetenu; if (v) return Date.now() - v.t > SEMAINE ? Math.min(MAXP, v.p + 1) : v.p;   // une fois par semaine, on retente un cran plus beau
+  return coarse && (navigator.deviceMemory || 8) <= 3 ? 4 : MAXP;
 }
 let palier = palierDepart(), Q = PALIERS[palier];
-const renderer = new THREE.WebGLRenderer({ antialias: palier > 0, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ antialias: palier > 1, powerPreference: 'high-performance' });
 
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = coarse ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
@@ -6102,7 +6112,7 @@ function draw(dt) {
   }
   let n = 0;
   for (const b of bones) { const z = G.D - b.d; if (z < -Q.vue + 30 || n >= NB) continue; const s = b.gold ? 1.55 : b.mini ? .72 : 1.5; _e.set(0, t * 2.6 + b.ph, .5); _q.setFromEuler(_e); boneMesh.setMatrixAt(n, _m.compose(_p.set(b.x, b.y + Math.sin(t * 3 + b.ph) * .05, z), _q, _s.set(s, s, s))); boneMesh.setColorAt(n, col(b.gold ? '#ffb41f' : !b.mini ? '#c8f02c' : BIOMES[biomeAt(b.d)].id === 'neige' ? '#ffcf70' : '#ffffff')); n++; }
-  boneMesh.geometry = palier < 4 ? osLeger : osFin; boneMesh.count = n; boneMesh.instanceMatrix.needsUpdate = true; boneMesh.instanceColor.needsUpdate = true;
+  boneMesh.geometry = palier < MAXP - 1 ? osLeger : osFin; boneMesh.count = n; boneMesh.instanceMatrix.needsUpdate = true; boneMesh.instanceColor.needsUpdate = true;
   for (const it of items) {
     if (it.type === 'L' && it.shown !== G.letters && G.letters < 6) { it.shown = G.letters; const nm = medal(LETTERS[G.letters], '#e8343f'); scene.remove(it.m); nm.position.x = it.x; it.m = nm; scene.add(nm); }
     it.m.position.set(it.x, it.y + Math.sin(t * 3 + it.d) * .1, G.D - it.d); it.m.rotation.y = it.type.length === 1 || it.type === 'double' ? Math.sin(t * 2.4) * .5 : t * 2.2; it.m.visible = it.m.position.z > -Q.vue + 20 && !(it.type === 'L' && (G.letters >= 6 || G.sup > 0));
@@ -6246,9 +6256,16 @@ function hudLetters() { [...$('lettres').children].forEach((e, i) => e.classList
 let toastT; function toast(txt, cls) { const e = $('toast'); e.textContent = txt; e.className = cls; void e.offsetWidth; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 1500); }
 let hintT; function hint(txt, ms = 250) { const e = $('aide'); if (e.textContent !== txt) e.textContent = txt; e.classList.toggle('longue', ms > 250); e.classList.add('on'); clearTimeout(hintT); hintT = setTimeout(() => e.classList.remove('on'), ms); }
 function missionsHTML() { return SAVE.mis.map((m) => `<li class="${m.v >= m.n ? 'fait' : ''}"><span>${MTYPES[m.ty].t(fmt(m.n))}</span><b>${m.v >= m.n ? '<svg role="img" aria-label="Réussie"><use href="#i-coche"/></svg>+' + m.r + ' os' : fmt(m.v) + ' / ' + fmt(m.n)}</b><i style="--p:${m.v / m.n}"></i></li>`).join(''); }
+// Téléphone reconnu lent pendant une partie : au retour au menu, un seul rechargement pour fabriquer les formes allégées
+let partieFinie = false;
+function passeEnEco() {
+  if (ECO || !partieFinie || retenu < 0 || retenu > SEUIL_ECO) return;
+  try { if (sessionStorage.getItem('doudou_eco') || !localStorage.getItem(KEYP)) return; sessionStorage.setItem('doudou_eco', '1'); } catch (e) { return; }
+  location.reload();
+}
 function menu() {
   persist(); G.defi = false; G.state = 'menu'; resetRun(); G.state = 'menu'; updateAmb(0, true); show('hud', false); show('fin', false); show('pause', false); show('menu', true);
-  majMode(); $('m-os').textContent = fmt(SAVE.os); $('m-mis').innerHTML = missionsHTML();
+  passeEnEco(); majMode(); $('m-os').textContent = fmt(SAVE.os); $('m-mis').innerHTML = missionsHTML();
   const d = SAVE.defi, fait = d && d.j === aujourdhui(), serie = d && (fait || d.j === hier()) ? d.serie : 0; $('m-defi').textContent = fait ? fmt(d.score) + ' points' : serie ? serie + (serie > 1 ? ' jours de suite' : ' jour de suite') : 'Un seul essai compté';
 }
 // ---------- Difficulté : un record par mode (le défi du jour compte dans Normal) ----------
@@ -6278,6 +6295,7 @@ function resume() { // le jeu reste figé pendant le décompte ; une nouvelle pa
 const prixBonus = (n) => 1000 * 2 ** n;                    // 1 000, 2 000, 4 000, 8 000, 16 000 os
 const reviveCost = () => 100 * 2 ** G.revives;
 function gameOver() {
+  partieFinie = true;
   G.state = 'over'; const s = Math.floor(G.score), rec = noteRecord(s, false); SAVE.os += G.os - (G.banked || 0); G.banked = G.os;
   finDefi(); noteRecord(s); SAVE.bestD = Math.max(SAVE.bestD, Math.floor(G.D)); persist();
   $('f-titre').textContent = rec && s > 0 ? 'Nouveau record' : G.cause === 'molosse' ? 'Le molosse t\'a eu' : G.cause === 'fourriere' ? 'Direction la fourrière' : G.en <= 0 ? 'Doudou est raplapla' : ['Ouille !', 'Aïe, la truffe !', 'Raté de peu', 'Doudou voit des étoiles'][Math.floor(Math.random() * 4)];
