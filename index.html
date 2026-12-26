@@ -4633,7 +4633,7 @@ const HATS = {
   // Exploits : ne s'achètent pas, se débloquent en jouant (compteurs dans SAVE.ex, jamais remis à zéro par une défaite)
   glace: { nom: 'Poche de glace', ex: 'raplapla', n: 25, txt: 'Finis raplapla' },
   gamelle: { nom: 'Gamelle sur la tête', ex: 'semes', n: 30, txt: 'Sème le molosse' },
-  couvercle: { nom: 'Couvercle de poubelle', ex: 'camions', n: 25, txt: 'Camions K.-O.' },
+  couvercle: { nom: 'Couvercle de poubelle', ex: 'camions', n: 25, txt: 'Boss K.-O.' },
   nuit: { nom: 'Bonnet de nuit', ex: 'jours', n: 7, txt: 'Défis du jour' },
   ressort: { nom: 'Ressort', ex: 'sauts', n: 3000, txt: 'Sauts' },
   souris: { nom: 'Souris apprivoisée', ex: 'fuites', n: 300, txt: 'Chats mis en fuite' },
@@ -5317,6 +5317,68 @@ const MODELS = {
   spectre() { const k = new Kit(), c = '#f4f0ff', o = { glow: 1.1 }; k.ball(.62, c, 0, 1.75, 0, { s: [1, 1.1, .9], ...o }).cyl(.6, .82, 1.1, c, 0, 1.05, 0, { seg: 16, ...o }); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; k.ball(.25, c, Math.cos(a) * .66, .5 + (i % 2) * .12, Math.sin(a) * .62, { s: [1, 1.2, 1], ...o }); } for (const q of [-1, 1]) k.ball(.14, '#241f38', q * .23, 1.85, .5, { s: [.85, 1.25, .4] }).ball(.05, '#ffffff', q * .23 + .04, 1.92, .56, o).ball(.2, c, q * .8, 1.45, .2, { s: [1.3, .8, .8], ...o }).ball(.09, '#ffb0d0', q * .4, 1.62, .5, { s: [1, .6, .3], ...o }); k.ball(.13, '#241f38', 0, 1.5, .55, { s: [1, 1.2, .4] }); return k; },
   toile() { const k = new Kit(); for (const q of [-1, 1]) k.cyl(.12, .2, 3.1, '#4a3f55', q * 1.05, 1.55, 0, { seg: 7, flat: true }).box(.5, .1, .1, '#4a3f55', q * .85, 2.95, 0, { r: [0, 0, q * -.5] }); k.cyl(.1, .1, 2.3, '#4a3f55', 0, 3, 0, { r: [0, 0, Math.PI / 2], seg: 7 }); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; k.box(.03, .95, .03, '#ffffff', Math.sin(a) * .45, 2.42 + Math.cos(a) * .3, 0, { r: [0, 0, -a], glow: .8 }); } for (const r of [.25, .45, .65]) k.add(torGeo(r, .014, TAU, 8), '#ffffff', { p: [0, 2.42, 0], glow: .8 }); k.ball(.17, '#8a5ce0', .3, 2.55, .1).ball(.1, '#8a5ce0', .3, 2.4, .2); for (const q of [-1, 1]) { k.ball(.035, '#ffffff', .3 + q * .04, 2.42, .29, { glow: 2 }); for (let i = 0; i < 3; i++) k.box(.2, .025, .025, '#5a3a9c', .3 + q * .2, 2.62 - i * .1, .12, { r: [0, 0, q * (.6 - i * .5)] }); } return dessous(k); },
   corbillard() { const k = new Kit(), L = 16; for (let j = 0; j < 8; j++) { k.box(2, 1.8, 1.96, j % 2 ? '#5a4a8a' : '#4d3f7a', 0, 1.45, -(j * 2 + 1), { ao: .2 }).box(2.06, .14, 1.98, '#ffd23f', 0, 2.3, -(j * 2 + 1)).box(2.06, .1, 1.98, '#ffd23f', 0, .65, -(j * 2 + 1)); for (const q of [-1, 1]) k.rbox(.08, .95, 1.1, .04, j % 2 ? '#ffb84a' : '#ff8ab0', q * 1, 1.5, -(j * 2 + 1), { glow: 1.8 }); } k.box(1.8, .1, L, '#6f60a8', 0, 2.37, -L / 2).rbox(1.5, 1, .1, .05, '#2a2445', 0, 1.6, .02).ball(.22, '#ffffff', 0, 1.7, .08, { s: [1, 1, .4] }).box(.2, .14, .08, '#ffffff', 0, 1.48, .08); for (const q of [-1, 1]) k.ball(.06, '#17131c', q * .08, 1.72, .17).rbox(.26, .34, .2, .05, '#ffb84a', q * .85, 1.6, .12, { glow: 2.4 }); wheels(k, .98, [-2, -8, -14], .5); return k; },
+  // ---------- Les boss rigolos (le joueur est en +Z : ils le regardent) ----------
+  aspiro() { // Aspirateur géant : cuve à visage fâché, tuyau et gueule béante
+    const k = new Kit(), c = '#e8344f', n = '#2a2546'; k.cyl(1.2, 1.35, 1.5, c, 0, 1.65, -.6, { seg: 26, ao: .2 }).ball(1.2, '#f4f6fc', 0, 2.4, -.6, { s: [1, .62, 1] }).cyl(1.38, 1.38, .22, n, 0, .92, -.6, { seg: 26 }).cyl(.3, .36, .3, n, 0, 3.2, -.6, { seg: 16 });
+    for (const q of [-1, 1]) { k.cyl(.55, .55, .34, n, q * 1.3, .56, -.9, { r: [0, 0, Math.PI / 2], seg: 20 }).cyl(.26, .26, .37, '#ffd23f', q * 1.3, .56, -.9, { r: [0, 0, Math.PI / 2], seg: 14 }).box(.62, .16, .1, n, q * .42, 2.44, .6, { r: [0, 0, q * .42] }); }
+    yeux(k, 0, 2.1, .62, .42, .24);
+    for (let i = 0; i < 13; i++) { const u = i / 12; k.ball(.24, i % 2 ? n : '#5a5478', Math.sin(u * 3.1) * 1.15, 1.35 - u * .75, .55 + u * 1.25); }
+    k.rbox(2.5, .62, .7, .2, c, 0, .42, 2).rbox(2.15, .36, .1, .05, '#120c22', 0, .36, 2.34); for (let i = 0; i < 6; i++) k.add(CONE, '#ffffff', { p: [(i - 2.5) * .36, .5, 2.4], r: [Math.PI, 0, 0], s: [.1, .2, .06] }); return k;
+  },
+  mamie() { // Mamie Bisous sur son scooter électrique, bras grands ouverts
+    const k = new Kit(), p = '#f2c4a0', r = '#d85a9a', o = '#7a5ce0'; k.rbox(1.5, .3, 2.6, .12, '#e8343f', 0, .55, -.2, { ao: .2 }).rbox(1.1, 1.3, .3, .12, '#e8343f', 0, 1.1, .85).rbox(1.1, .9, .3, .12, '#4a3f66', 0, 1.35, -1.25).rbox(.9, .5, .55, .08, '#c98a4e', 0, 1.35, 1.2).ball(.19, '#fff6cf', 0, .9, 1.04, { glow: 2.5 }); wheels(k, .72, [.95, -1.1], .38);
+    for (const q of [-1, 1]) k.ball(.17, '#e0a35a', q * .22, 1.68, 1.2).ball(.1, '#ff6f9e', q * .22, 1.82, 1.2);
+    k.cyl(.52, .82, 1.4, r, 0, 1.75, -.35, { seg: 20, ao: .15 }).ball(.55, r, 0, 2.4, -.35, { s: [1.1, .8, .85] }); for (let i = 0; i < 9; i++) k.ball(.07, '#ffe0f0', Math.sin(i * 2.4) * .5, 1.35 + (i % 4) * .28, .1 + Math.cos(i) * .06); k.add(torGeo(.38, .07), '#ffffff', { p: [0, 2.74, -.3], r: [Math.PI / 2, 0, 0] });
+    k.ball(.56, p, 0, 3.15, -.3, { s: [1, 1.02, .95] }); for (let i = 0; i < 11; i++) { const a = i / 10 * Math.PI; k.ball(.23, i % 2 ? '#e8e6f4' : '#d6d2ea', Math.cos(a) * .54, 3.22 + Math.sin(a) * .42, -.42); } k.ball(.34, '#e8e6f4', 0, 3.85, -.45).ball(.45, '#e8e6f4', 0, 3.3, -.68);
+    for (const q of [-1, 1]) { k.add(torGeo(.18, .035), o, { p: [q * .21, 3.24, .24] }).ball(.09, '#ffffff', q * .21, 3.24, .2, { s: [1, .35, .5] }).box(.2, .035, .04, '#4a2f3a', q * .21, 3.24, .27, { r: [0, 0, q * -.15] }).ball(.11, '#ff9ab0', q * .34, 3.02, .14, { s: [1, .8, .5] }); k.add(limb(.16, .8), r, { p: [q * .92, 2.5, .05], r: [0, 0, q * -1.05] }).ball(.18, p, q * 1.4, 2.8, .1); for (let i = 0; i < 3; i++) k.add(capGeo(.045, .14), p, { p: [q * (1.4 + i * .09), 2.98 - i * .05, .12], r: [0, 0, q * -.4 * i] }); }
+    k.ball(.12, '#d8203a', 0, 2.9, .27, { s: [1.5, .75, .8] }).ball(.05, '#7a1028', 0, 2.9, .36).ball(.075, p, 0, 3.08, .28); return k;
+  },
+  facteur() { // Le facteur revanchard, fond de culotte déchiré et sacoche pleine
+    const k = new Kit(), b = '#2f5fc0', j = '#ffd23f', p = '#e8b48a'; k.rbox(.9, .5, 2.6, .18, j, 0, .9, -.1, { ao: .2 }).rbox(1.2, .95, .28, .1, j, 0, 1.35, .95).rbox(1.6, 1, .9, .12, j, 0, 1.75, -1.35).rbox(1.2, .5, .05, .02, b, 0, 1.8, -.88).ball(.2, '#fff6cf', 0, 1.45, 1.12, { glow: 2.5 }).cyl(.05, .05, 1.5, '#4a4568', 0, 1.95, .85, { r: [0, 0, Math.PI / 2] });
+    for (const z of [.95, -1.1]) k.cyl(.46, .46, .24, '#241f38', 0, .46, z, { r: [0, 0, Math.PI / 2], seg: 20 }).cyl(.2, .2, .27, '#c9ccd8', 0, .46, z, { r: [0, 0, Math.PI / 2], seg: 14 });
+    for (let i = 0; i < 6; i++) k.box(.5, .34, .04, i % 2 ? '#ffffff' : '#ffe9c8', (i - 2.5) * .24, 2.4 + (i % 3) * .1, -1.3 + (i % 2) * .25, { r: [.2, i, (i - 2) * .25] });
+    k.rbox(.95, 1.15, .62, .2, b, 0, 2.05, -.25).box(.1, 1.05, .05, '#ffffff', 0, 2.05, .07).add(CONE, '#e8343f', { p: [0, 2.35, .1], r: [Math.PI, 0, 0], s: [.1, .4, .05] }).ball(.5, p, 0, 3.05, -.2).cyl(.54, .5, .26, b, 0, 3.42, -.22, { seg: 22 }).rbox(.8, .07, .42, .03, '#1d2f66', 0, 3.3, .24).ball(.1, j, 0, 3.46, .27, { s: [1, 1, .4] });
+    yeux(k, 0, 3.12, .22, .17, .1); for (const q of [-1, 1]) k.box(.3, .08, .07, '#4a2f20', q * .18, 3.27, .28, { r: [0, 0, q * .5] }).ball(.16, '#4a2f20', q * .15, 2.87, .27, { s: [1.3, .55, .6], r: [0, 0, q * -.3] }).add(limb(.15, .7), b, { p: [q * .66, 2.25, .3], r: [-.9, 0, q * .45] }).ball(.16, '#ffffff', q * .72, 1.98, .8); k.ball(.11, '#e08a6a', 0, 3.0, .32).box(.26, .06, .05, '#7a1f2a', 0, 2.74, .28); k.ball(.13, '#ffffff', .28, 3.62, -.1, { s: [1.6, .5, 1] }); return k;
+  },
+  roichat() { // Le Roi Chat, affalé sur son trône porté par deux sbires
+    const k = new Kit(), c = '#9db4d6', d = '#5f7aa8', o = '#ffc21f', v = '#8a2fb0', B = (x, y) => Math.abs(Math.sin(y * 7 + Math.abs(x) * 2)) < .28 ? col(d) : col(c);
+    k.rbox(2.6, .26, 1.8, .1, o, 0, 1.12, -.2, { ao: .2 }).rbox(2, 2.5, .3, .14, o, 0, 2.4, -1).rbox(1.65, 2.1, .1, .05, v, 0, 2.35, -.82).rbox(2, .3, 1.4, .14, v, 0, 1.36, -.15); for (const q of [-1, 1]) k.ball(.2, '#e8343f', q * .95, 3.72, -1, { glow: 1.6 }).rbox(.26, .6, 1.3, .1, o, q * 1.12, 1.6, -.15).ball(.17, o, q * 1.12, 1.95, .5);
+    for (const q of [-1, 1]) { const x = q * .85, s = q < 0 ? '#3a3548' : '#8f96ad'; k.ball(.36, s, x, .72, .1, { s: [1, 1, .9] }).ball(.3, s, x, .98, .58).cyl(.07, .07, .4, s, x - .15, .2, .1).cyl(.07, .07, .4, s, x + .15, .2, .1); yeux(k, x, 1.02, .84, .1, .065); for (const e of [-1, 1]) k.add(CONE, s, { p: [x + e * .16, 1.25, .56], s: [.09, .2, .07] }); k.ball(.04, '#ff8fa8', x, .93, .87); }
+    k.add(new Sph(1, 30, 22), B, { p: [0, 2.05, -.1], s: [.98, .85, .72] }).ball(.6, '#fff3df', 0, 1.98, .28, { s: [1, 1, .55] }).add(new Sph(1, 30, 22), B, { p: [0, 3.1, .05], s: [.74, .62, .6] }).ball(.22, '#fff3df', -.15, 2.93, .55, { s: [1, .8, .7] }).ball(.22, '#fff3df', .15, 2.93, .55, { s: [1, .8, .7] }).ball(.07, '#ff6f8f', 0, 3.05, .7);
+    for (const q of [-1, 1]) { k.add(CONE, c, { p: [q * .46, 3.68, 0], r: [0, 0, q * -.3], s: [.22, .45, .15] }).add(CONE, '#ffb0c0', { p: [q * .46, 3.64, .06], r: [0, 0, q * -.3], s: [.13, .3, .12] }).ball(.17, '#c8f04a', q * .28, 3.2, .52, { s: [1, .8, .5], glow: 1.8 }).ball(.08, '#17131c', q * .27, 3.19, .6, { s: [.5, 1.2, .5] }).rbox(.4, .14, .14, .05, d, q * .28, 3.35, .55, { r: [0, 0, q * .22] }); for (const y of [-.06, .06]) k.box(.5, .022, .022, '#ffffff', q * .55, 2.95 + y, .58, { r: [0, 0, q * y * 3] }); k.ball(.24, c, q * .82, 2.15, .45, { s: [.8, 1.4, .9], r: [0, 0, q * .5] }).ball(.28, '#fff3df', q * .5, 1.55, .72, { s: [1, .7, 1.2] }); }
+    k.cyl(.36, .32, .2, o, 0, 3.78, .02, { seg: 20, glow: 1 }); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; k.add(CONE, o, { p: [Math.cos(a) * .32, 3.98, .02 + Math.sin(a) * .32], s: [.09, .28, .09], glow: 1 }).ball(.045, i % 2 ? '#e8343f' : '#35c8ff', Math.cos(a) * .32, 4.14, .02 + Math.sin(a) * .32, { glow: 2 }); } return k;
+  },
+  robot(n) { // Le robot de l'écureuil : n = nombre de pièces tombées ; 4 = l'écureuil tout seul
+    n = +n || 0; const k = new Kit(), b = '#b5733a', f = '#8a5230', g = '#c9ccd8', E = (x, y, z, q) => { k.push(x, y, z, 0, q); const c = '#c9562a'; k.ball(.32, c, 0, .34, 0, { s: [.9, 1.15, .8] }).ball(.2, '#ffe6c4', 0, .32, .16, { s: [1, 1.2, .6] }).ball(.27, c, 0, .82, .04); for (let i = 0; i < 6; i++) k.ball(.24 - Math.abs(i - 3) * .025, i % 2 ? '#e0733a' : c, 0, .3 + i * .19, -.32 - Math.sin(i * .6) * .16); yeux(k, 0, .88, .24, .11, .08); for (const s of [-1, 1]) k.add(CONE, c, { p: [s * .16, 1.12, 0], s: [.07, .2, .06] }).ball(.08, c, s * .27, .46, .2, { s: [.8, 1.5, .8], r: [0, 0, s * .6] }).ball(.11, c, s * .16, .05, .1, { s: [1, .6, 1.4] }).box(.13, .04, .04, '#5a2412', s * .11, 1.0, .27, { r: [0, 0, s * .5] }); k.ball(.04, '#17131c', 0, .77, .31).box(.09, .09, .03, '#ffffff', 0, .66, .28).add(torGeo(.2, .035, Math.PI, 14), '#3a4a7a', { p: [0, .95, .02] }); k.pop(); };
+    if (n > 3) { E(0, 0, 0, 1.35); return k; }
+    k.rbox(1.9, 1.6, 1.3, .1, b, 0, 2, 0, { ao: .2 }); for (const y of [1.5, 2, 2.5]) k.box(1.92, .05, 1.32, f, 0, y, 0); for (const x of [-1, 1]) for (const y of [-1, 1]) k.ball(.08, g, x * .78, 2 + y * .62, .66, { s: [1, 1, .5] });
+    k.cyl(.42, .42, .08, f, 0, 2, .66, { r: [Math.PI / 2, 0, 0], seg: 20 }).add(CONE, '#ffd23f', { p: [0, 1.95, .72], r: [Math.PI, 0, 0], s: [.2, .4, .06] }).ball(.2, '#7a4a2c', 0, 2.12, .72, { s: [1.1, .6, .3] });
+    for (const q of [-1, 1]) { k.cyl(.2, .24, .85, f, q * .52, .78, 0, { seg: 12 }).rbox(.62, .34, 1, .1, q < 0 ? '#4fae4a' : '#e8443f', q * .52, .2, .12); if (n < (q < 0 ? 1 : 2)) k.ball(.34, g, q * 1.15, 2.4, 0).cyl(.2, .2, 1.1, b, q * 1.3, 2.05, .4, { r: [Math.PI / 2 - .3, 0, 0], seg: 14 }).cyl(.3, .3, .4, f, q * 1.3, 1.85, 1.05, { r: [Math.PI / 2 - .3, 0, 0], seg: 16 }).cyl(.2, .2, .42, '#17131c', q * 1.3, 1.84, 1.08, { r: [Math.PI / 2 - .3, 0, 0], seg: 14 }); else k.add(DOD, g, { p: [q * 1, 2.4, 0], s: .22, flat: true }).box(.05, .3, .05, '#ffd23f', q * 1.1, 2.25, .1, { r: [0, 0, q * .6] }); }
+    if (n < 3) { k.rbox(1.5, .55, 1.1, .1, b, 0, 3.05, 0); for (const q of [-1, 1]) k.cyl(.2, .2, .1, '#ffe27a', q * .38, 3.05, .56, { r: [Math.PI / 2, 0, 0], seg: 16, glow: 2.5 }).box(.42, .1, .1, f, q * .38, 3.28, .57, { r: [0, 0, q * .35] }).cyl(.03, .03, .5, g, q * .6, 3.55, -.2).ball(.08, '#e8343f', q * .6, 3.82, -.2, { glow: 2.5 }); E(0, 3.3, .05, .72); } else E(0, 2.8, 0, 1); return k;
+  },
+  canardG() { const k = new Kit(), c = '#ffd02e', d = '#f5b81a'; k.ball(1.25, c, 0, 1.15, -.35, { s: [1.05, .85, 1.25], ao: .2 }).add(CONE, c, { p: [0, 1.85, -1.75], r: [-.9, 0, 0], s: [.5, .9, .4] }).ball(.85, c, 0, 2.6, .3).ball(.3, '#ff8a2b', 0, 2.42, 1.15, { s: [1.5, .42, 1.15] }).ball(.26, '#e8701a', 0, 2.27, 1.08, { s: [1.3, .35, 1] }); yeux(k, 0, 2.85, .98, .32, .2); for (const q of [-1, 1]) k.ball(.62, d, q * 1.18, 1.3, -.35, { s: [.35, .75, 1.2], r: [0, 0, q * .25] }).box(.42, .1, .1, '#c98a10', q * .34, 3.14, .98, { r: [0, 0, q * .35] }).ball(.17, '#ff9a6a', q * .56, 2.48, .86, { s: [1, .7, .5] }); for (let i = 0; i < 3; i++) k.ball(.16 - i * .03, d, (i - 1) * .13, 3.45 + (i === 1 ? .1 : 0), .2); k.add(torGeo(1.2, .16, TAU, 30), '#bfeaff', { p: [0, .14, -.3], r: [Math.PI / 2, 0, 0], s: [1.05, 1.25, .6], glow: 1 }); return k; },
+  supreme() { // La saucisse suprême : cape, couronne et jambes à son cou
+    const k = new Kit(), c = (x, y) => Math.abs(Math.sin(y * 3 + x * 1.2)) < .12 ? col('#7a2f1c') : mixc('#c9502f', '#ea8450', smooth(x + .5)); k.add(limb(.78, 1.7), c, { p: [0, 2.05, 0] }).ball(.18, '#f2b07a', 0, 3.72, 0).cyl(.44, .4, .24, '#ffc21f', 0, 3.62, 0, { seg: 20, glow: 1 }); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; k.add(CONE, '#ffc21f', { p: [Math.cos(a) * .4, 3.86, Math.sin(a) * .4], s: [.1, .3, .1], glow: 1 }); }
+    yeux(k, 0, 2.8, .72, .25, .17); k.ball(.2, '#5c1f12', 0, 2.35, .72, { s: [1, 1.1, .4] }).ball(.11, '#ff7f9a', 0, 2.24, .78, { s: [1, .7, .4] }); for (const q of [-1, 1]) k.box(.32, .08, .08, '#5c1f12', q * .26, 3.08, .7, { r: [0, 0, q * -.4] }).add(limb(.12, .6), '#c9502f', { p: [q * 1.05, 2.35, .1], r: [0, 0, q * -.9] }).ball(.2, '#ffffff', q * 1.42, 2.65, .1).add(limb(.13, .5), '#c9502f', { p: [q * .32, .5, q * .2], r: [q * .5, 0, 0] }).rbox(.4, .22, .62, .09, '#4a5a9c', q * .32, .12, q * .42 + .05);
+    k.rbox(1.5, 2.3, .12, .05, '#e8343f', 0, 2, -.86, { r: [.14, 0, 0] }).add(torGeo(.8, .1, TAU, 26), '#fff3dc', { p: [0, 3.02, -.02], r: [Math.PI / 2, 0, 0] }); return k; },
+  // Ce qu'ils envoient
+  bisou() { const k = new Kit(), c = '#ff3f7a'; for (const q of [-1, 1]) k.ball(.5, '#ffb0d0', q * .36, 1.6, 0, { s: [1, 1, .5], glow: 1.4 }).ball(.27, c, q * .2, 1.5, .26, { s: [1.2, .72, .6], r: [0, 0, q * -.35], glow: 1.4 }); k.add(CONE, '#ffb0d0', { p: [0, .95, 0], r: [Math.PI, 0, 0], s: [.82, 1.15, .4], glow: 1.4 }).ball(.32, c, 0, 1.22, .26, { s: [1.5, .6, .6], glow: 1.4 }).box(.62, .05, .1, '#8a1038', 0, 1.38, .46); return k; },
+  colis() { const k = new Kit(); k.rbox(1.15, .8, .95, .05, '#d99a5a', 0, .46, 0, { ao: .2 }).box(.2, .82, .97, '#e8343f', 0, .46, 0, { glow: 2 }).box(1.17, .82, .2, '#e8343f', 0, .46, 0, { glow: 2 }); for (const q of [-1, 1]) k.add(torGeo(.18, .06), '#e8343f', { p: [q * .17, 1, 0], r: [0, 0, q * .5], glow: 2 }); k.rbox(.36, .36, .04, .02, '#fff3b0', .32, .5, .49, { glow: 1.5 }).box(.06, .16, .05, '#17131c', .32, .54, .51).box(.06, .05, .05, '#17131c', .32, .41, .51); return k; },
+  courrier() { const k = new Kit(); k.ball(.6, '#c9a066', 0, .4, 0, { s: [1.3, .75, .8], ao: .3 }); for (let i = 0; i < 6; i++) k.box(.46, .32, .04, i % 2 ? '#ffffff' : '#ffe0ea', (i - 2.5) * .24, .74 + (i % 2) * .08, .1, { r: [.2, i * .4, (i - 2) * .3] }).ball(.04, '#e8343f', (i - 2.5) * .24, .76 + (i % 2) * .08, .16); return k; },
+  boite() { const k = new Kit(); k.rbox(1.3, 1.9, 1, .16, '#ffd23f', 0, 1.35, 0, { ao: .2 }).cyl(.5, .5, 1, '#ffd23f', 0, 2.3, 0, { r: [Math.PI / 2, 0, 0], seg: 20 }).box(.8, .1, .06, '#17131c', 0, 1.9, .5).rbox(.8, .5, .05, .02, '#2f5fc0', 0, 1.2, .5).box(.24, .42, .24, '#4a4568', 0, .2, 0); yeux(k, 0, 2.3, .52, .2, .11); return k; },
+  poussiere() { const k = new Kit(), R = seeded(4); for (let i = 0; i < 16; i++) k.add(ICO, i % 3 ? '#a8a2bc' : '#8f89a6', { p: [(R() - .5) * 1.1, .4 + (R() - .5) * .4, (R() - .5) * .7], s: .24 + R() * .14, flat: true }); return yeux(k, 0, .52, .56, .17, .11); },
+  noisette() { const k = new Kit(); k.ball(.42, '#c98a3f', 0, .42, 0, { s: [1, 1.05, 1], ao: .25 }).ball(.44, '#7a4a2c', 0, .62, 0, { s: [1, .62, 1] }).cyl(.05, .07, .2, '#5a3520', 0, .94, 0).ball(.1, '#ffe0a0', -.14, .34, .36, { s: [1, 1.4, .4] }); return k; },
+  buche() { const k = new Kit(); k.cyl(.72, .8, 2.3, '#8a5a38', 0, 1.15, 0, { seg: 14, ao: .2 }).cyl(.66, .66, .06, '#e8c490', 0, 2.32, 0, { seg: 18 }).add(torGeo(.4, .04), '#b5824e', { p: [0, 2.36, 0], r: [Math.PI / 2, 0, 0] }).add(torGeo(.2, .035), '#b5824e', { p: [0, 2.36, 0], r: [Math.PI / 2, 0, 0] }).ball(.3, '#2a1a14', 0, 1.4, .68, { s: [1, 1.2, .3] }).cyl(.12, .16, .6, '#8a5a38', .85, 1.7, 0, { r: [0, 0, -.9] }).ball(.24, '#5fae4a', 1.12, 1.95, 0); return yeux(k, 0, 1.42, .76, .1, .07); },
+  caneton() { const k = new Kit(), c = '#ffd84a'; k.ball(.42, c, 0, .36, -.08, { s: [1, .8, 1.2], ao: .2 }).ball(.28, c, 0, .78, .16).ball(.1, '#ff8a2b', 0, .74, .46, { s: [1.3, .5, 1] }); return yeux(k, 0, .86, .38, .1, .065); },
+  griffoir() { const k = new Kit(); k.rbox(1.5, .2, 1.3, .08, '#8a2fb0', 0, .12, 0).cyl(.32, .32, 1.9, (x, y) => Math.floor(y * 9) % 2 ? col('#e0b878') : col('#c99a58'), 0, 1.15, 0, { seg: 16 }).rbox(1.6, .24, 1.2, .1, '#8a2fb0', 0, 2.2, 0).cyl(.02, .02, .5, '#ffffff', .6, 1.85, .4).ball(.15, '#ff6f9e', .6, 1.55, .4); return k; },
+  coussin() { const k = new Kit(); k.rbox(1.6, .55, 1.1, .26, '#e8343f', 0, .34, 0, { ao: .2 }).rbox(1.3, .3, .95, .14, '#c0203a', 0, .62, 0); for (const x of [-1, 1]) for (const z of [-1, 1]) k.ball(.13, '#ffc21f', x * .76, .34, z * .5); return k; },
+  vague() { const k = new Kit(); for (let i = 0; i < 9; i++) { const x = (i - 4) * .29, y = .5 + Math.sin(i * 1.7) * .06; k.ball(.33, i % 2 ? '#5fc8f5' : '#4fb8ee', x, y * .62, 0, { s: [1, 1.05, 1.1] }).ball(.17, '#ffffff', x, y + .12, .12, { glow: 1.2 }); if (i % 3 === 0) k.ball(.13, '#dff6ff', x + .1, y + .34, .04, { glow: 1.6 }); } return k; },
+  moutarde() { const k = new Kit(); for (const [x, z, r] of [[0, 0, .75], [.55, .35, .42], [-.6, .25, .45], [-.3, -.5, .4], [.45, -.45, .38]]) k.ball(r, '#ffc81f', x, .05, z, { s: [1, .12, 1], glow: .8 }); for (let i = 0; i < 12; i++) k.ball(.1, '#ffdc55', Math.sin(i * .9) * .4, .16, (i - 6) * .13, { glow: 1.2 }); return k; },
+  // Ce qu'on ramasse contre eux
+  chaussette() { const k = new Kit(), o = { glow: 2.4 }; k.add(limb(.15, .34), (x, y) => Math.floor((y + 2) * 11) % 2 ? col('#ff4f7a') : col('#ffffff'), { p: [-.08, .12, 0], ...o }).add(limb(.15, .22), '#ff4f7a', { p: [.09, -.2, 0], r: [0, 0, 1.45], ...o }).ball(.13, '#ffffff', .25, -.2, 0, o).add(torGeo(.15, .05), '#ffffff', { p: [-.08, .38, 0], r: [Math.PI / 2, 0, 0], ...o }); return k; },
+  laser() { const k = new Kit(), o = { glow: 2.4 }; k.push(0, 0, 0, 0, 1, 0, -.6).cyl(.12, .12, .55, '#8a94b8', 0, -.08, 0, { seg: 16, ...o }).cyl(.13, .13, .1, '#ffc21f', 0, .14, 0, { seg: 16, ...o }).cyl(.09, .12, .1, '#4a5478', 0, .24, 0, { seg: 16 }).ball(.1, '#ff2a3a', 0, .34, 0, { glow: 3 }).ball(.05, '#e8343f', 0, -.02, .12, o).pop(); return k; },
+  muffin() { const k = new Kit(), o = { glow: 2.4 }; k.cyl(.27, .19, .3, '#ff8ab8', 0, -.16, 0, { seg: 16, ...o }).ball(.31, '#fff0d8', 0, .05, 0, { s: [1, .55, 1], ...o }).ball(.21, '#ffd9ea', 0, .2, 0, { s: [1, .7, 1], ...o }).ball(.09, '#e8343f', 0, .37, 0, o); for (let i = 0; i < 6; i++) k.ball(.035, ['#5fe0ff', '#ffd23f', '#5fe08a'][i % 3], Math.cos(i * 1.05) * .22, .15, Math.sin(i * 1.05) * .22, o); return k; },
+  point() { const k = new Kit(); k.ball(.3, '#ff2a3a', 0, .08, 0, { s: [1, .25, 1], glow: 3 }).add(torGeo(.5, .05), '#ff6a72', { p: [0, .06, 0], r: [Math.PI / 2, 0, 0], glow: 3 }); return k; },
   // Véhicules longs : on peut courir dessus grâce à la rampe
   bus(c) {
     const k = new Kit(), L = 16;
@@ -5449,6 +5511,10 @@ const AU = {
       case 'miam': for (const d of [0, .09, .18]) this.noise(t + d, .05, .4, 1500, 3); this.note(523, t + .2, .2, 'triangle', .3, null, 880); break;
       case 'couine': this.note(900, t, .13, 'triangle', .3, null, 1500); this.note(1300, t + .14, .2, 'triangle', .26, null, 600); break;
       case 'prout': { const d = a ? .16 : .75, f = a ? rnd(80, 130) : 105; for (let i = 0; i < d / .035; i++) this.note(f * rnd(.8, 1.25) * (1 - i * .012), t + i * .035, .05, 'sawtooth', a ? .1 : .2, null, f * .7); this.noise(t, d, a ? .06 : .14, 260, .8, 'lowpass', null, 120); break; }
+      case 'smack': this.note(700, t, .1, 'sine', .4, null, 1500); this.noise(t + .08, .06, .5, 2600, 2); break;
+      case 'aspire': this.noise(t, .75, .5, 300, 1.4, 'bandpass', null, 1900); this.note(90, t, .75, 'sawtooth', .12, null, 210); break;
+      case 'coin': for (const d of [0, .17]) this.note(430, t + d, .13, 'sawtooth', .22, null, 290); break;
+      case 'sonnette': for (const d of [0, .12, .24, .36]) this.note(1568, t + d, .1, 'triangle', .28); break;
       case 'splat': this.noise(t, .22, .5, 500, .7, 'lowpass', null, 90); this.note(150, t, .2, 'sine', .5, null, 60); this.note(180, t + .1, .32, 'triangle', .22, null, 420); break;
       case 'boing': this.note(180, t, .16, 'triangle', .4, null, 720); this.note(420, t + .13, .3, 'sine', .3, null, 940); break;
       case 'plouf': this.noise(t, .4, .5, 1400, .8, 'bandpass', null, 400); this.note(420, t, .16, 'sine', .25, null, 160); break;
@@ -5737,14 +5803,14 @@ const duree = (p) => POWER[p].d * (1 + niv(p) * .1);
 
 function resetRun() {
   for (const o of obs) scene.remove(o.m); for (const i of items) scene.remove(i.m);
-  obs = []; bones = []; items = []; balles.forEach((b) => scene.remove(b.m)); balles.length = 0; camionM.visible = false; chaseM.visible = false; voleurM.visible = false;
+  obs = []; bones = []; items = []; balles.forEach((b) => scene.remove(b.m)); balles.length = 0; camionM.visible = false; camionM.scale.setScalar(1); camionM.rotation.set(0, 0, 0); pointM.visible = false; chaseM.visible = false; voleurM.visible = false;
   G.rng = G.defi ? seeded(graine(aujourdhui())) : Math.random;
   nouvelOrdre(G.defi ? seeded(graine(aujourdhui() + ' mondes')) : Math.random);
   for (let i = segs.length - 1; i >= 0; i--) if (segs[i].d + 1 >= BIOME_LEN) { scene.remove(segs[i].m); if (segs[i].arche) scene.remove(segs[i].arche); segs.splice(i, 1); } // décor de l'ordre précédent
   Object.assign(G, {
     D: 0, speed: MD().v0, x: 0, y: 0, vy: 0, lane: 1, from: 1, slide: 0, wantSlide: false, jumpBuf: 0, air: false, t: 0,
     score: 0, os: 0, combo: 0, comboT: 0, mult: 1, letters: 0, pw: { aimant: 0, bulle: 0, double: 0, haricots: 0, saucisse: 0 }, coef: coefOs(), reste: 0, gagnes: [], sup: 0, inv: 0, stumble: 0,
-    gen: { d: 34, lane: 1, n: 0, busy: [0, 0, 0], letterD: 90, powD: 160, bowlD: 330, pkD: 45, albD: 200, sigD: 95, volFin: 0, evD: 120 + G.rng() * 60, evs: [], micky: 0, plumes: 0 }, epreuve: null, frein0: null, sc: null, ax: null, evts: [], route: [], voleur: null, glace: false, boss: null, chase: null, chK: 0, barkT: 0, barkA: 0, rec: [], recT: 0, cause: '', aboiT: 0, en: 100, plat: 0, pT: 0, pannes: 0, faim: false, revives: 0, banked: 0, koZ: 0, shake: 0, koT: 0, hint: 0, leave: null, camK: 0,
+    gen: { d: 34, lane: 1, n: 0, busy: [0, 0, 0], letterD: 90, powD: 160, bowlD: 330, pkD: 45, albD: 200, sigD: 95, volFin: 0, evD: 120 + G.rng() * 60, evs: [], boss: [], micky: 0, plumes: 0 }, toupie: 0, epreuve: null, frein0: null, sc: null, ax: null, evts: [], route: [], voleur: null, glace: false, boss: null, chase: null, chK: 0, barkT: 0, barkA: 0, rec: [], recT: 0, cause: '', aboiT: 0, en: 100, plat: 0, pT: 0, pannes: 0, faim: false, revives: 0, banked: 0, koZ: 0, shake: 0, koT: 0, hint: 0, leave: null, camK: 0,
     st: { sauts: 0, glisses: 0, froles: 0, bonus: 0, supers: 0, os: 0, dist: 0, chats: 0 },
   });
   dog.cape.visible = false; dog.root.rotation.set(0, 0, 0); defroisser(); if (ange) ange.root.visible = false;
@@ -5853,17 +5919,19 @@ const trace = (d, lane, act) => { G.route.push({ d, lane, act }); if (window.__c
 
 // ---------- Moments forts de chaque monde ----------
 // Rencontres tirées au sort, à des distances variables. « d » : distance à partir de laquelle elles peuvent arriver.
-const RENCONTRES = { fourche: 0, camion: 0, voleur: 0, molosse: 450, fourriere: 700 }, POURSUITE = 255;
+// « boss » compte double ; lequel arrive est ensuite tiré au sort parmi ceux qu'on n'a pas vus récemment.
+const RENCONTRES = { fourche: 0, voleur: 0, molosse: 450, boss: 0, boss2: 0 }, POURSUITE = 255;
 function genEvent() {
   const g = G.gen; if (g.d < g.evD || !SAVE.tuto && !G.defi && g.n <= 4) return false;
   if (speedAt(g.d) >= angeSeuil() && g.d >= g.micky && G.sup <= 0 && !G.chase && !G.voleur && !G.boss) { g.plumes = ANGE.plumes; g.evD = Infinity; G.epreuve = { ok: 0, rate: 0, vue: false }; return false; }
-  const loc = g.d % BIOME_LEN, vus = g.evs.slice(-2), boss = (k) => k === 'camion' || k === 'fourriere';
-  const l = Object.keys(RENCONTRES).filter((k) => g.d >= RENCONTRES[k] && !vus.includes(k) && !(boss(k) && boss(vus[vus.length - 1])) && (k !== 'fourche' || loc > 20 && loc + 90 + speedAt(g.d) * 2.5 < BIOME_LEN));
+  const loc = g.d % BIOME_LEN, vus = g.evs.slice(-2), boss = (k) => k === 'boss' || k === 'boss2';
+  const l = Object.keys(RENCONTRES).filter((k) => g.d >= RENCONTRES[k] && (boss(k) ? !boss(vus[vus.length - 1]) : !vus.includes(k)) && (k !== 'fourche' || loc > 20 && loc + 90 + speedAt(g.d) * 2.5 < BIOME_LEN));
   if (!l.length) return false;                              // on réessaie à la rangée suivante
   const k = pick(l); g.evs.push(k);
-  if (k === 'fourche') genFork(); else if (boss(k)) genBoss(k); else { G.evts.push({ k, d0: g.d, d1: g.d + POURSUITE }); if (k === 'voleur') g.volFin = g.d + POURSUITE + 20; g.evD = g.d + POURSUITE + rnd(60, 150); return false; }
+  if (k === 'fourche') genFork(); else if (boss(k)) { const t = tireBoss(); if (BOSS[t]) genBossFou(t); else genBoss(t); } else { G.evts.push({ k, d0: g.d, d1: g.d + POURSUITE }); if (k === 'voleur') g.volFin = g.d + POURSUITE + 20; g.evD = g.d + POURSUITE + rnd(60, 150); return false; }
   g.evD = g.d + rnd(60, 150); return true;
 }
+const tireBoss = () => { const g = G.gen, tous = { camion: 0, fourriere: 700, ...Object.fromEntries(Object.entries(BOSS).map(([k, v]) => [k, v.depuis])) }, ok = Object.keys(tous).filter((k) => g.d >= tous[k]), neufs = ok.filter((k) => !g.boss.includes(k)), k = pick(neufs.length ? neufs : ok); g.boss = [...g.boss.slice(-5), k]; return k; };
 function genFork() {
   const g = G.gen, sp = speedAt(g.d), bi = biomeAt(g.d + 20), B = byBiome[BIOMES[bi].id], s0 = Math.max(g.d, ...g.busy), s = s0 + sp * 1.5, risk = RNG() < .5 ? 0 : 2, calm = 2 - risk, L = 84;
   const p = addObs('portail', 'deco', 1, s - 3, { name: 'portail' });
@@ -5883,13 +5951,14 @@ function genBoss(type) {
   const g = G.gen, sp = speedAt(g.d), diff = densite(g.d), z0 = g.d, four = type === 'fourriere';
   let last = Math.max(g.d, ...g.busy), d = Math.max(last + sp * 1.5, z0 + 18), lane = g.lane, n = 0; trace(last, lane, 'none');
   G.boss = { type, d0: d, d1: d, hits: 0, pris: 0, x: 0, st: 'la', t: 0 };
-  while (four ? n < 5 : d < z0 + 142) {
+  while (four ? n < 5 : n < 6 || d < z0 + 142) {   // au moins 6 rangées : à grande vitesse, il faut le temps de lancer 3 balles
     const o = [lane - 1, lane + 1].filter((l) => l >= 0 && l < 3), nx = RNG() < .75 ? pick(o) : lane, act = !four && RNG() < .2 + diff * .25 ? 'low' : 'none';
     if (act === 'low') addObs(pick(['sac', 'poubelles']), 'low', nx, d, { jet: true });
     if (four) { for (let l = 0; l < 3; l++) if (l !== nx) addObs('filet', 'tall', l, d, { jet: true, doux: 'filet', hx: .8, hz: .7 }); }
     else for (let l = 0; l < 3; l++) if (l !== nx && (l === lane || RNG() < .45 + diff * .4)) { const t = RNG() < .55; addObs(t ? 'frigo' : pick(['sac', 'poubelles']), t ? 'tall' : 'low', l, d, { jet: true }); }
     if (four ? n % 2 : n % 3 === 1) for (let i = 0; i < 5; i++) addBone(LANES[nx], .55, last + sp * .3 + i * 1.6); else trainee(lane, nx, act, last, d - last, sp);
-    if (!four) addItem('balle', n === 0 || RNG() < .65 ? nx : pick([0, 1, 2]), d - sp * .55, 1);
+    if (!four && n === 2 && sp > 24) addItem('gamelle', nx, last + sp * .28, .55);
+    if (!four) addItem('balle', n % 2 === 0 || RNG() < .65 ? nx : pick([0, 1, 2]), d - sp * .55, 1);
     trace(d, nx, act); last = d; lane = nx; n++; G.boss.d1 = d; d += sp * lerp(1.18, .95, Math.min(1, diff)) * MD().ecart * (four ? 1.08 : 1);
   }
   addItem('gamelle', lane, last + sp * .32, .55);             // ration garantie après le camion, zone pauvre en os
@@ -6029,6 +6098,8 @@ function toucheDoux(o) {
   G.inv = .9; G.combo = 0; G.mult = 1; G.shake = .25; buzz(40);
   if (o.doux === 'eau') { G.en = Math.max(1, G.en - 14); burst(G.x, 1, 0, 26, ['#8fdcff', '#ffffff'], { v: 5, s: .12 }); AU.play('plouf'); toast('Trempée !', 'aie'); }
   else if (o.doux === 'herisson') { G.en = Math.max(1, G.en - 16); smash(o); AU.play('ouaf'); toast('Aïe, un hérisson !', 'aie'); }
+  else if (o.doux === 'bisou') { smash(o); if (G.boss) G.boss.pris++; G.en = Math.max(1, G.en - 12); burst(G.x, 1.2, -.3, 24, ['#ff3f7a', '#ffb0d0', '#ffffff'], { v: 5, s: .16 }); AU.play('smack'); toast('Smack ! Plein de rouge à lèvres', 'aie'); }
+  else if (o.doux === 'moutarde') { o.done = true; o.dead = false; G.toupie = .5; G.en = Math.max(1, G.en - 8); burst(G.x, .3, 0, 20, ['#ffc81f', '#ffdc55'], { v: 5, s: .13 }); AU.play('splat'); toast('Splotch, ça glisse !', 'aie'); }
   else { const b = G.boss; smash(o); if (b) b.pris++; if (b?.pris > 1) { G.cause = 'fourriere'; crash(); return; } G.en = Math.max(1, G.en - 15); AU.play('non'); toast('Un filet ! Encore un et c\'est fini', 'aie'); }
 }
 function hit(o, side) {
@@ -6069,7 +6140,9 @@ function fatigue(dt) {
 function takeItem(it) {
   scene.remove(it.m); it.dead = true; burst(it.x, it.y, 0, 16, ['#ffd23f', '#ffffff', POWER[it.type]?.c || '#e8343f'], { v: 5 });
   if (it.type.length === 1) { G.letters++; addCombo(5); G.score += 100 * gain(); AU.play('lettre'); hudLetters(); if (G.letters === 6) startSuper(); return; }
-  if (it.type === 'balle') { AU.play('tir'); const m = new THREE.Mesh(GEO('balle'), MAT); scene.add(m); balles.push({ m, t: 0, x: G.x, y: G.y + .8 }); return; }
+  if (it.type === 'muffin') { feed(14); AU.play('miam'); toast('Miam !', 'bonus'); return; }
+  if (it.type === 'laser') { AU.play('tir'); if (G.boss?.type === 'roichat' && G.boss.st === 'la') toucheBoss(G.boss); return; }
+  if (it.type === 'balle' || it.type === 'chaussette') { AU.play('tir'); const m = new THREE.Mesh(GEO(it.type), MAT); scene.add(m); balles.push({ m, t: 0, x: G.x, y: G.y + .8 }); return; }
   if (it.type === 'album') { trouver(it.extra); return; }
   if (it.type === 'plume') { prendPlume(); return; }
   if (it.type === 'gamelle') { feed(EN.gamelle); AU.play('miam'); toast('Miam miam !', 'bonus'); return; }
@@ -6091,6 +6164,8 @@ function aboyer() {
   G.barkT = ABOI; G.barkA = .35; AU.play('ouaf', 1); buzz(20); if (!SAVE.tutoB) { SAVE.tutoB = true; persist(); }
   ondes.forEach((o, i) => { o.t = -i * .09; }); let n = 0;
   for (const o of obs) if (['chat', 'pile', 'crabe', 'trottinette'].includes(o.name) && !o.fuite && !o.dead && o.d - G.D < 36 && o.d - G.D > -1) { o.fuite = .001; o.dir = o.lane === 1 ? (Math.random() < .5 ? -1 : 1) : Math.sign(o.x) || 1; n += o.name === 'pile' ? 2 : 1; }
+  if (G.boss?.type === 'facteur' && G.boss.st === 'la') for (const o of obs) if (o.colis && !o.dead && o.d - G.D < 22 && o.d - G.D > -1) { // retour à l'expéditeur
+    const m = new THREE.Mesh(GEO('colis'), MAT); scene.add(m); scene.remove(o.m); o.dead = true; balles.push({ m, t: 0, x: o.x, y: .6 }); G.score += 60 * gain(); AU.play('tir'); }
   if (n) { AU.play('chat'); const p = 40 * n * gain(); G.score += p; addCombo(3 * n); mission('fuites', n); toast('Ouaf ! +' + p, 'frole'); }
   if (G.voleur && !G.voleur.fin) { G.voleur.gap = Math.max(2.5, G.voleur.gap - 5); G.voleur.peur = .5; G.score += 60 * gain(); toast('Il trébuche !', 'super'); AU.play('chat'); }
   if (G.chase) { // Le molosse sursaute et perd du terrain
@@ -6230,15 +6305,15 @@ const camionM = new THREE.Mesh(GEO('camion'), MAT); camionM.castShadow = true; c
 const balles = [], marqueGeo = new THREE.CircleGeometry(1, 24), marqueMat = worldify(new THREE.MeshBasicMaterial({ color: '#ff3a3a', transparent: true, opacity: .45, depthWrite: false }));
 const jetT = () => G.speed * 1.75 * MD().tir, jetL = () => G.speed * .95 * MD().tir;  // distance de lancer, distance d'atterrissage
 function camion(dt) {
-  const b = G.boss; if (!b) return; const off = jetT() + 2.5, t = U.uTime.value, four = b.type === 'fourriere'; camionM.geometry = GEO(four ? 'fourriere' : 'camion');
+  const b = G.boss; if (!b) return; if (BOSS[b.type]) { bossFou(b, dt, U.uTime.value); return; } const off = jetT() + 2.5, t = U.uTime.value, four = b.type === 'fourriere'; camionM.geometry = GEO(four ? 'fourriere' : 'camion');
   if (b.st === 'la') {
     const d = Math.max(G.D + off, b.d0 - 3), roule = d > b.d0 - 3;
     if (!b.vu && b.d0 - 3 - G.D < off + 22 && G.state === 'run') { b.vu = true; toast(four ? 'La fourrière ! Évite les filets' : 'Vise le camion avec 3 balles', four ? 'aie' : 'monde'); AU.play('klaxon'); }
     const o = obs.filter((v) => v.jet && v.d - G.D > jetT()).sort((p, q) => p.d - q.d)[0]; b.x = damp(b.x, o ? o.x : 0, 4, dt);
     camionM.position.set(b.x, Math.abs(Math.sin(t * 16)) * (roule ? .05 : 0), G.D - d); camionM.rotation.set(0, 0, Math.sin(t * 9) * .012); camionM.visible = camionM.position.z > -VIEW + 10; b.z = camionM.position.z;
     if (four && G.D > b.d1 + 1.5 && G.state === 'run') { // cinq filets évités : elle part dans le décor
-      const p = (b.pris ? 200 : 700) * gain(); b.st = b.pris ? 'part' : 'ko'; G.score += p; mission('filets', 1); toast((b.pris ? 'Échappée belle ! +' : 'Fourrière K.-O. ! +') + p, 'super'); AU.play(b.pris ? 'bonus' : 'super'); if (!b.pris) { AU.play('boum'); G.shake = .3; }
-    } else if (!four && G.D > b.d1 - G.speed * .2 && G.state === 'run') { b.st = 'part'; const p = 200 * gain(); G.score += p; toast('Le camion s\'enfuit, +' + p, 'frole'); }
+      const p = (b.pris ? 200 : 700) * gain(); b.st = b.pris ? 'part' : 'ko'; G.score += p; mission('filets', 1); toast((b.pris ? 'Échappée belle ! +' : 'Fourrière K.-O. ! +') + p, 'super'); AU.play(b.pris ? 'bonus' : 'super'); if (!b.pris) { AU.play('boum'); G.shake = .3; mission('camions', 1); }
+    } else if (!four && G.D > b.d1 - G.speed * .2 && G.state === 'run') { b.st = 'part'; mission('filets', 1); const p = 200 * gain(); G.score += p; toast('Le camion s\'enfuit, +' + p, 'frole'); }
   } else {
     b.t += dt; const ko = b.st === 'ko';
     if (ko) { camionM.position.y += (9 - b.t * 9) * dt; camionM.position.x += 7 * dt; camionM.rotation.z -= 3.4 * dt; camionM.rotation.x += 2 * dt; if (Math.random() < .5) burst(camionM.position.x, camionM.position.y + 2, camionM.position.z, 2, ['#ffd23f', '#ff7a3a', '#6a6578'], { v: 4, s: .22 }); }
@@ -6250,15 +6325,110 @@ function volBalles(dt) {
   for (let i = balles.length - 1; i >= 0; i--) {
     const p = balles[i], b = G.boss; p.t += dt / .5; const k = Math.min(1, p.t), bx = b ? camionM.position.x : p.x, bz = b && camionM.visible ? camionM.position.z : -50;
     p.m.position.set(lerp(p.x, bx, k), lerp(p.y, 2, k) + Math.sin(k * Math.PI) * 2, lerp(-1, bz, k)); p.m.rotation.x -= 15 * dt;
-    if (k >= 1) { scene.remove(p.m); balles.splice(i, 1); if (b && b.st === 'la' && b.type === 'camion' && camionM.visible) toucheCamion(b); }
+    if (k >= 1) { scene.remove(p.m); balles.splice(i, 1); if (b && b.st === 'la' && camionM.visible) { if (b.type === 'camion') toucheCamion(b); else if (BOSS[b.type]?.pv) toucheBoss(b); } }
   }
 }
 function toucheCamion(b) {
   b.hits++; G.shake = .2; AU.play('boum'); burst(camionM.position.x, 2, camionM.position.z + .5, 18, ['#ffd23f', '#ffffff', '#3fae5c'], { v: 6, s: .2 }); G.score += 100 * gain();
   if (b.hits < 3) { toast(`Touché ! ${b.hits} sur 3`, 'bonus'); return; }
-  b.st = 'ko'; const p = 800 * gain(); G.score += p; mission('camions', 1); toast('Camion K.-O. ! +' + p, 'super'); AU.play('super');
+  b.st = 'ko'; const p = 800 * gain(); G.score += p; mission('camions', 1); mission('filets', 1); toast('Camion K.-O. ! +' + p, 'super'); AU.play('super');
   for (const o of obs) if (o.jet && o.d - G.D > jetL() + 1) { scene.remove(o.m); o.dead = true; } obs = obs.filter((o) => !o.dead);
   for (let i = 0; i < 9; i++) addBone(LANES[G.lane], .6 + Math.sin(i / 8 * Math.PI) * .5, G.D + jetT() + 2 + i * 2.2, true);
+}
+
+// ---------- Les boss rigolos ----------
+// Chacun a sa propre règle. « rang » pose une rangée en laissant toujours le couloir « nx » praticable et rend l'action à y faire ;
+// « vie » anime le boss tant qu'il est là ; « sortie » joue sa défaite (b.t : temps écoulé).
+const BOSS = {
+  aspirateur: { nom: 'L\'aspirateur géant', regle: 'Il t\'aspire dans son couloir : résiste ! Bouche-le avec 3 chaussettes', mod: 'aspiro', arme: 'chaussette', pv: 3, n: 8, son: 'aspire', ko: 'Aspirateur bouché', fuite: 'L\'aspirateur s\'en va', depuis: 400,
+    prep: ['poussiere', 'chaussette', 'frigo'],
+    rang(c) {
+      for (const l of c.autres) jette(RNG() < .5 ? 'frigo' : 'poussiere', l, c.d); if (c.n % 2 && c.n < 8) { const l = c.nx === 1 ? pick([0, 2]) : 1; c.b.tire.push({ d: c.last + c.sp * .22, l }); for (let i = 0; i < 4; i++) { addBone(LANES[l], .55, c.last + c.sp * .3 + i * 1.5); bones[bones.length - 1].vol = true; } }
+      return 'none';
+    }, large: (n) => n % 2 ? 1.28 : 1,
+    vie(b, dt, t) {
+      const p = b.tire[0], q = p ? (p.d - G.D) / G.speed : 9; if (p && q < .7) b.vise = LANES[p.l]; const souffle = p && q < .55; b.gonfle = damp(b.gonfle || 0, souffle ? 1 : 0, 9, dt); camionM.scale.set(1 + b.gonfle * .14, 1 - b.gonfle * .08, 1 + b.gonfle * .14); if (souffle) camionM.rotation.z = Math.sin(t * 45) * .05;
+      if (souffle && !p.son) { p.son = true; AU.play('aspire'); }
+      if (p && q <= 0) { b.tire.shift(); if (G.sup <= 0 && G.lane !== p.l) { G.from = G.lane; G.lane += Math.sign(p.l - G.lane); AU.play('voie'); toast('Il t\'aspire !', 'aie'); burst(G.x, 1, -.6, 14, ['#ffffff', '#cfe8ff'], { v: 5, s: .1, g: -1 }); } }
+      for (const o of bones) if (o.vol && b.d - o.d < 14 && b.d > o.d) { o.d += (G.speed + 26) * dt; o.x = damp(o.x, b.x, 6, dt); o.y = damp(o.y, .5, 5, dt); if (o.d > b.d - 2) o.dead = true; }
+    },
+    sortie(b, dt) { const u = b.t; if (u < .7) { camionM.scale.setScalar(1 + u * .75); camionM.rotation.z = Math.sin(u * 70) * .12; } else if (camionM.visible) { camionM.visible = false; AU.play('boum'); G.shake = .5; for (let i = 0; i < 4; i++) burst(camionM.position.x + rnd(-1, 1), 1.5 + i * .5, camionM.position.z, 16, ['#c9c4d8', '#a8a2bc', '#ffffff', '#c8f02c'], { v: 9, s: .34, L: 1.1, g: 3 }); } } },
+  mamie: { nom: 'Mamie Bisous', regle: 'Esquive ses bisous baladeurs, ils changent de couloir !', mod: 'mamie', n: 8, son: 'sonnette', ko: 'Mamie s\'est endormie', fuite: 'Mamie est ravie', depuis: 0, prep: ['bisou', 'muffin'],
+    rang(c) { // le bisou se pose sur le bon couloir puis flotte vers un autre
+      const [a, z] = c.autres, l = RNG() < .5 ? a : z, r = l === a ? z : a, flotte = c.n % 2 === 1, sp = c.sp; const o = jette('bisou', l, c.d, { kind: 'tall', doux: 'bisou', hx: .75, hz: .6 }); if (flotte) o.xr = (q) => lerp(LANES[l], LANES[c.nx], smooth((q - sp * .42) / (sp * .5)));
+      o.anim = (q, t) => { o.m.rotation.z = Math.sin(t * 5 + o.ph) * .14; const s = 1 + Math.sin(t * 9 + o.ph) * .06; o.m.scale.set(s, s, s); }; if (RNG() < .35 + c.diff * .4) { const v = jette('bisou', r, c.d, { kind: 'tall', doux: 'bisou', hx: .75, hz: .6 }); v.anim = (q, t) => { v.m.rotation.z = Math.sin(t * 5 + v.ph) * .14; }; }
+      if (c.n % 3 === 1) addItem('muffin', RNG() < .5 ? r : c.nx, c.d - sp * .5, .9); return 'none';
+    },
+    vie(b, dt, t) { const f = clamp((G.D - b.d0) / (b.d1 - b.d0), 0, 1); camionM.rotation.z = Math.sin(t * 6) * .05 * (1 - f) + (f > .55 ? Math.sin(t * 1.6) * .1 * f : 0); if (f > .6 && Math.random() < dt * 2.5) burst(b.x + .6, 4.2, camionM.position.z, 1, ['#ffffff', '#cfe0ff'], { v: .6, s: .26, L: 1.2, g: -2, up: .6 }); },
+    gagne: (b) => b.pris < 3, sortie(b, dt, t) { camionM.position.x += (3 + b.t * 5) * dt; camionM.position.z -= 5 * dt; camionM.rotation.y = -.35 * smooth(b.t); camionM.rotation.x = .16; camionM.rotation.z = Math.sin(t * 2) * .12; if (Math.random() < dt * 9) burst(camionM.position.x, 4, camionM.position.z, 1, ['#ffffff', '#ffb0d0'], { v: .8, s: .3, L: 1.1, g: -2, up: .6 }); } },
+  facteur: { nom: 'Le facteur revanchard', regle: 'Aboie quand un colis rouge est tout près pour le renvoyer', mod: 'facteur', pv: 3, n: 9, son: 'sonnette', ko: 'Retour à l\'expéditeur', fuite: 'Le facteur a fini sa tournée', depuis: 300, prep: ['colis', 'courrier', 'boite'],
+    rang(c) { const [a, z] = c.autres, red = c.n % 2 === 0, l = RNG() < .5 ? a : z; if (red) jette('colis', l, c.d, { colis: true, h: 1 }); else jette('boite', l, c.d, { kind: 'tall' }); if (RNG() < .4 + c.diff * .4) jette(RNG() < .4 ? 'boite' : 'courrier', l === a ? z : a, c.d); if (!red && RNG() < .5) { jette('courrier', c.nx, c.d); return 'low'; } return 'none'; },
+    vie(b, dt, t) { camionM.rotation.z = Math.sin(t * 13) * .05; G.barkT = Math.max(0, G.barkT - dt * 5); for (const o of obs) if (o.colis && !o.dead) { const r = o.d - G.D; if (r < 21 && r > 1) G.aboiT = G.t + .1; } },
+    sortie: culbute },
+  roichat: { nom: 'Le Roi Chat', regle: 'Attrape 3 pointeurs laser pour le faire bondir', mod: 'roichat', arme: 'laser', pv: 3, n: 8, son: 'chat', ko: 'Le Roi est tombé du trône', fuite: 'Sa Majesté se retire', depuis: 500, prep: ['vases', 'coussin', 'griffoir', 'laser', 'point'],
+    rang(c) { for (const l of c.autres) if (RNG() < .65 + c.diff * .35) jette(pick(['griffoir', 'vases', 'coussin']), l, c.d); if (RNG() < .3 + c.diff * .2) { jette('vases', c.nx, c.d); return 'low'; } return 'none'; },
+    touche(b) { b.saut = .001; b.xa = b.x; b.xb = LANES[pick2([0, 1, 2].filter((l) => Math.abs(LANES[l] - b.x) > 1))]; pointM.visible = true; for (const o of obs) if (o.jet && !o.pose && o.d - G.D > jetL() + 1) { scene.remove(o.m); o.dead = true; } },
+    vie(b, dt, t) { if (!b.saut) return; b.saut += dt; const u = Math.min(1, b.saut / .8); pointM.position.set(b.xb + Math.sin(t * 20) * .15, .05, camionM.position.z + 2.2); b.x = lerp(b.xa, b.xb, smooth(u)); camionM.position.x = b.x; camionM.position.y = Math.sin(u * Math.PI) * 3; camionM.rotation.z = Math.sin(u * Math.PI) * (b.xa > b.xb ? .35 : -.35); if (u >= 1) { b.saut = 0; pointM.visible = false; G.shake = .3; AU.play('boum'); burst(b.x, .3, camionM.position.z + 1, 18, ['#ffc21f', '#ffffff', '#ff9a3c'], { v: 6, s: .2 }); } },
+    sortie(b, dt) { pointM.visible = false; culbute(b, dt); if (b.t < .1 && !b.cri) { b.cri = true; AU.play('chat'); } } },
+  ecureuil: { nom: 'Robo-Noisette', regle: 'Démonte le robot de l\'écureuil avec 4 balles', mod: 'robot:0', arme: 'balle', pv: 4, n: 9, son: 'klaxon', ko: 'L\'écureuil déguerpit', fuite: 'Robo-Noisette recharge et s\'en va', depuis: 700, prep: ['robot:1', 'robot:2', 'robot:3', 'robot:4', 'noisette', 'buche'],
+    rang(c) { const [a, z] = c.autres, l = RNG() < .5 ? a : z, r = l === a ? z : a; for (let i = 0; i < 3; i++) jette('noisette', l, c.d + (i - 2) * 2.2, { hx: .5 }); if (RNG() < .5 + c.diff * .4) jette('buche', r, c.d, { kind: 'tall' }); if (RNG() < .22 + c.diff * .2) { jette('noisette', c.nx, c.d, { hx: .5 }); return 'low'; } return 'none'; },
+    touche(b) { b.geo = 'robot:' + b.hits; burst(b.x, 2.6, camionM.position.z + .6, 20, ['#b5733a', '#8a5230', '#c9ccd8'], { v: 8, s: .28, L: .9 }); },
+    vie(b, dt, t) { camionM.position.y = Math.abs(Math.sin(t * 7)) * .18; camionM.rotation.z = Math.sin(t * 7) * (.05 + b.hits * .03); },
+    sortie(b, dt) { camionM.position.x += 7 * dt; camionM.position.z -= 7 * dt; camionM.position.y = Math.abs(Math.sin(b.t * 13)) * .9; camionM.rotation.set(0, 2.2, 0); } },
+  canard: { nom: 'Le canard de bain', regle: 'Saute ses vagues et dégonfle-le avec 3 balles', mod: 'canardG', arme: 'balle', pv: 3, n: 8, son: 'coin', ko: 'Canard dégonflé', fuite: 'Le canard retourne au bain', depuis: 150, prep: ['vague', 'caneton'],
+    rang(c) { if (c.n % 2) { for (let l = 0; l < 3; l++) { const o = jette('vague', l, c.d, { jet: false, onde: true }); o.hx = 1.05; o.anim = (r, t) => { const u = clamp((jetT() - r) / (G.speed * .3), 0, 1); o.m.visible = o.m.visible && u > 0; o.m.scale.set(1, u * (1 + Math.sin(t * 9 + l) * .08) + .01, 1); }; } c.b.vagues.push({ d: c.d, l: c.nx }); return 'low'; } for (const l of c.autres) if (RNG() < .7 + c.diff * .3) jette('caneton', l, c.d); return 'none'; },
+    touche(b) { AU.play('coin'); },
+    vie(b, dt, t) { while (b.vagues[0] && b.vagues[0].d - G.D < jetT()) { b.vagues.shift(); b.plat = .3; G.shake = Math.max(G.shake, .18); AU.play('plouf'); burst(b.x, .3, camionM.position.z + 1.5, 16, ['#8fdcff', '#ffffff'], { v: 6, s: .18 }); } const w = b.vagues[0], u = w ? clamp((w.d - G.D - jetT()) / (G.speed * .8), 0, 1) : 0, h = 1 - b.hits * .2; b.plat = Math.max(0, (b.plat || 0) - dt); if (w && u < 1) b.vise = LANES[w.l]; camionM.position.y = 4 * u * (1 - u) * 2.6 + Math.abs(Math.sin(t * 6)) * .1; const e = b.plat * 1.1; camionM.scale.set(h * (1 + e) + b.hits * .05, h * (1 - e), h * (1 + e)); },
+    sortie(b, dt, t) { const u = b.t; if (!b.pr || u - b.pr > .26) { b.pr = u + .001; AU.play('prout', 1); } camionM.position.x = b.x + Math.sin(u * 9) * (1 + u * 3); camionM.position.y += (5 + u * 5) * dt; camionM.position.z -= 9 * dt; camionM.rotation.z = Math.sin(u * 14) * .9; camionM.scale.setScalar(Math.max(.05, .55 - u * .25)); burst(camionM.position.x, camionM.position.y, camionM.position.z, 1, ['#ffffff', '#ffe27a'], { v: 2, s: .2 }); } },
+  saucisse: { nom: 'La saucisse suprême', regle: 'Quand elle trébuche, fonce dans son couloir pour la croquer', mod: 'supreme', pv: 3, n: 9, son: 'miam', ko: 'Dévorée ! Quel festin', fuite: 'La saucisse file en douce', depuis: 0, prep: ['moutarde'],
+    rang(c) { for (const l of c.autres) if (RNG() < .6 + c.diff * .4) jette('moutarde', l, c.d, { doux: 'moutarde', h: .55, hx: .8, hz: .7 }); if (c.n % 2 && c.n < 9) c.b.croque.push({ d: c.last + (c.d - c.last) * .62, l: RNG() < .65 ? c.nx : pick(c.autres.filter((l) => Math.abs(l - c.nx) < 2)) }); if (RNG() < .3) { jette('moutarde', c.nx, c.d, { doux: 'moutarde', h: .55, hx: .8, hz: .7 }); return 'low'; } return 'none'; }, large: (n) => n % 2 ? 1.5 : 1,
+    vie(b, dt, t) {
+      const p = b.croque[0], T = p ? (p.d - G.D) / G.speed : 9, off = b.d - G.D; let k = 1; if (p && T < 1) { k = T > 0 ? smooth(T) : 0; b.vise = LANES[p.l]; if (!p.cri && T < .95) { p.cri = true; AU.play('couine'); } }
+      if (b.recul > 0) { b.recul = Math.max(0, b.recul - dt * 2.2); k = 1 - b.recul; }
+      camionM.position.z = lerp(-1.1, -off, k); camionM.position.y = Math.abs(Math.sin(t * 12)) * .25; camionM.rotation.z = Math.sin(t * 12) * .1; camionM.rotation.x = (1 - k) * -.3; const h = 1 - b.hits * .17; camionM.scale.set(1 - b.hits * .05, h, 1);
+      if (p && T <= 0) { b.croque.shift(); b.recul = 1; if (G.sup <= 0 && Math.abs(G.x - LANES[p.l]) < 1.1 && G.y < 2.2) { feed(12); AU.play('miam'); burst(G.x, 1.2, -1, 16, ['#c9502f', '#f2b07a', '#ffd23f'], { v: 5, s: .16 }); toucheBoss(b); } else toast('Raté !', 'frole'); }
+    },
+    sortie(b, dt) { const s = Math.max(.01, 1 - b.t * 1.6); camionM.scale.setScalar(s); camionM.position.z = -1.6; camionM.position.x = damp(camionM.position.x, G.x, 8, dt); camionM.position.y = .6; if (s <= .02) camionM.visible = false; else if (Math.random() < dt * 30) burst(G.x, 1.1, -1.2, 2, ['#c9502f', '#f2b07a'], { v: 4, s: .13 }); } },
+};
+const pick2 = (a) => a[Math.floor(Math.random() * a.length)];   // hors du tirage de la piste, pour que le défi du jour reste le même pour tous
+const pointM = new THREE.Mesh(GEO('point'), MAT); pointM.visible = false; pointM.frustumCulled = false; scene.add(pointM);
+function culbute(b, dt) { camionM.position.y += (9 - b.t * 9) * dt; camionM.position.x += 7 * dt; camionM.rotation.z -= 3.4 * dt; camionM.rotation.x += 2 * dt; if (Math.random() < .5) burst(camionM.position.x, camionM.position.y + 2, camionM.position.z, 2, ['#ffd23f', '#ff7a3a', '#ffffff'], { v: 4, s: .22 }); }
+const TAILLE = { frigo: 'tall', boite: 'tall', griffoir: 'tall', buche: 'tall' };
+const jette = (nom, l, d, x = {}) => { const { kind = TAILLE[nom] || 'low', ...r } = x; return addObs(nom, kind, l, d, { jet: true, name: nom, ...r }); };
+function genBossFou(type) {
+  const g = G.gen, B = BOSS[type], sp = speedAt(g.d), diff = densite(g.d); let last = Math.max(g.d, ...g.busy), d = Math.max(last + sp * 1.7, g.d + 18), lane = g.lane; trace(last, lane, 'none');
+  const b = G.boss = { type, d0: d, d1: d, hits: 0, pris: 0, x: 0, st: 'la', t: 0, tire: [], croque: [], vagues: [] };
+  for (let n = 0; n < B.n; n++) {
+    const nx = RNG() < .75 ? pick([lane - 1, lane + 1].filter((l) => l >= 0 && l < 3)) : lane; const act = B.rang({ b, n, d, last, sp, diff, nx, lane, autres: [0, 1, 2].filter((l) => l !== nx) });
+    if (n % 3 === 1) for (let i = 0; i < 5; i++) addBone(LANES[nx], .55, last + sp * .3 + i * 1.6); else trainee(lane, nx, act, last, d - last, sp);
+    if (sp > 24 ? n % 3 === 0 : n === 3) addItem('gamelle', nx, last + sp * .28, .55);   // rations pendant le combat : la zone est pauvre en os
+    if (B.arme && (n % 2 === 0 || RNG() < .45)) addItem(B.arme, nx, d - sp * .55, 1);
+    trace(d, nx, act); last = d; lane = nx; b.d1 = d; d += sp * lerp(1.2, .98, Math.min(1, diff)) * MD().ecart * (B.large?.(n + 1) || 1);
+  }
+  addItem('gamelle', lane, last + sp * .4, .55); g.lane = lane; b.fin = last + sp * 1.9; g.d = b.fin; trace(b.fin, lane, 'none'); g.busy.fill(0); g.n++;
+}
+// Pluie d'os dorés : ils tombent du ciel devant Doudou, sur une zone sans obstacle
+function pluieOs(b) {
+  for (const o of obs) if ((o.jet || o.onde) && o.d - G.D > jetL() + 1) { scene.remove(o.m); o.dead = true; } obs = obs.filter((o) => !o.dead); for (const i of items) if (i.type === BOSS[b.type].arme) { scene.remove(i.m); i.dead = true; } b.tire.length = b.croque.length = b.vagues.length = 0;
+  const a = G.D + G.speed * 1.05, e = Math.max(a + 14, Math.min(b.fin - 1, a + G.speed * 2.2)); for (let i = 0; i < 14; i++) { addBone(LANES[clamp(Math.round(1 + Math.sin(i * .55 + G.lane) * 1.2), 0, 2)], .6, lerp(a, e, i / 13), true); bones[bones.length - 1].pluie = 5 + i * .7; }
+}
+function toucheBoss(b) {
+  const B = BOSS[b.type]; b.hits++; G.shake = .2; AU.play('boum'); burst(camionM.position.x, 2, camionM.position.z + .5, 18, ['#ffd23f', '#ffffff', '#ff6f9e'], { v: 6, s: .2 }); G.score += 100 * gain(); feed(5);
+  if (b.hits >= B.pv) finBoss(b, true); else { B.touche?.(b); toast(`Touché ! ${b.hits} sur ${B.pv}`, 'bonus'); }
+}
+function finBoss(b, ko) {
+  const B = BOSS[b.type], p = (ko ? 900 : 200) * gain(); b.st = ko ? 'ko' : 'part'; b.t = 0; if (ko && b.type === 'ecureuil') b.geo = 'robot:4'; G.score += p; mission('filets', 1); toast((ko ? B.ko + ' ! +' : B.fuite + ', +') + p, ko ? 'super' : 'frole'); pointM.visible = false;
+  if (ko) { mission('camions', 1); AU.play('super'); pluieOs(b); }
+}
+function bossFou(b, dt, t) {
+  const B = BOSS[b.type]; camionM.geometry = GEO(b.geo || B.mod);
+  const taille = () => camionM.scale.multiplyScalar(b.type === 'saucisse' ? lerp(1, 1.5, clamp(-camionM.position.z / 14, 0, 1)) : 1.5);   // vus de loin : agrandis
+  if (b.st !== 'la') { b.t += dt; if (b.st === 'ko') { camionM.scale.setScalar(1); B.sortie(b, dt, t); taille(); } else { camionM.position.x += 9 * b.t * dt; camionM.position.z -= 16 * dt; camionM.rotation.y = -.5 * smooth(b.t * 2); } if (b.t > 2) { camionM.visible = false; camionM.scale.setScalar(1); camionM.rotation.set(0, 0, 0); G.boss = null; } return; }
+  const off = jetT() + 2.5; b.d = Math.max(G.D + off, b.d0 - 3);
+  if (!b.vu && b.d0 - 3 - G.D < off + 22 && G.state === 'run') { b.vu = true; toast(B.nom + ' !', 'monde'); AU.play(B.son); const v = 'boss_' + b.type; if ((SAVE.vu[v] || 0) < 3) { SAVE.vu[v] = (SAVE.vu[v] || 0) + 1; hint(B.regle, 5000); $('aide').classList.remove('longue'); } }
+  const o = obs.filter((v) => v.jet && v.d - G.D > jetT()).sort((p, q) => p.d - q.d)[0]; b.vise = o ? o.x : 0; const x = b.x;
+  camionM.scale.setScalar(1); camionM.rotation.set(0, 0, 0); camionM.position.set(x, 0, G.D - b.d); if (G.state === 'run') B.vie(b, dt, t); if (b.st !== 'la') return; taille(); if (!b.saut) b.x = damp(b.x, b.vise, 4, dt);
+  camionM.visible = camionM.position.z > -VIEW + 10; b.z = camionM.position.z; if (G.D > b.d1 + 1.5 && G.state === 'run') finBoss(b, !!B.gagne?.(b));
 }
 
 // ---------- Album ----------
@@ -6315,8 +6485,8 @@ const MTYPES = {
   os: { t: (n) => `Ramasse ${n} os`, base: 80, k: 60 }, dist: { t: (n) => `Parcours ${n} m en une partie`, base: 600, k: 350, one: 1 },
   sauts: { t: (n) => `Saute ${n} fois`, base: 20, k: 15 }, glisses: { t: (n) => `Glisse ${n} fois`, base: 12, k: 10 }, froles: { t: (n) => `Frôle ${n} obstacles`, base: 5, k: 4 },
   bonus: { t: (n) => `Attrape ${n} bonus`, base: 3, k: 3 }, supers: { t: (n) => n > 1 ? `Deviens Super Doudou ${n} fois` : 'Deviens Super Doudou', base: 1, k: .5 }, chats: { t: (n) => `Saute par-dessus ${n} chats`, base: 5, k: 4 },
-  fuites: { t: (n) => `Fais fuir ${n} chats en aboyant`, base: 6, k: 4 }, semes: { t: (n) => n > 1 ? `Sème le molosse ${n} fois` : 'Sème le molosse', base: 1, k: .5 }, camions: { t: (n) => n > 1 ? `Mets ${n} camions K.-O.` : 'Mets le camion K.-O.', base: 1, k: .5 },
-  voleurs: { t: (n) => n > 1 ? `Attrape ${n} chats voleurs` : 'Attrape le chat voleur', base: 1, k: .4 }, filets: { t: (n) => n > 1 ? `Échappe ${n} fois à la fourrière` : 'Échappe à la fourrière', base: 1, k: .4 },
+  fuites: { t: (n) => `Fais fuir ${n} chats en aboyant`, base: 6, k: 4 }, semes: { t: (n) => n > 1 ? `Sème le molosse ${n} fois` : 'Sème le molosse', base: 1, k: .5 }, camions: { t: (n) => n > 1 ? `Mets ${n} boss K.-O.` : 'Mets un boss K.-O.', base: 1, k: .5 },
+  voleurs: { t: (n) => n > 1 ? `Attrape ${n} chats voleurs` : 'Attrape le chat voleur', base: 1, k: .4 }, filets: { t: (n) => n > 1 ? `Tiens tête à ${n} boss jusqu'au bout` : 'Tiens tête à un boss jusqu\'au bout', base: 1, k: .4 },
 };
 function newMission(ex) { const ty = pick(Object.keys(MTYPES).filter((k) => !ex.includes(k))), lv = Math.floor(SAVE.etoiles / 3), T = MTYPES[ty]; return { ty, n: Math.round(T.base + T.k * lv), v: 0, r: 60 + lv * 20 }; }
 if (!SAVE.mis) { SAVE.mis = [{ ty: 'os', n: 60, v: 0, r: 60 }, { ty: 'sauts', n: 15, v: 0, r: 60 }, { ty: 'dist', n: 500, v: 0, r: 60 }]; }
@@ -6349,14 +6519,14 @@ function step(dt) {
   if (G.pw.haricots > 0) { if (G.pw.haricots <= dt) G.inv = Math.max(G.inv, 1); if (Math.random() < dt * 45) burst(G.x + rnd(-.15, .15), G.y + .75, .9, 2, ['#a8d84a', '#7fb83a', '#d8f08a'], { v: .9, s: .24, L: .55, g: -1, up: .4 }); if (Math.random() < dt * 3) AU.play('prout', 1); }
   for (const k in G.pw) G.pw[k] = Math.max(0, G.pw[k] - dt); G.inv = Math.max(0, G.inv - dt); G.stumble = Math.max(0, G.stumble - dt);
   if (G.comboT > 0) { G.comboT -= dt; if (G.comboT <= 0 && G.mult > 1) { G.mult--; G.combo = MULT[G.mult - 1]; G.comboT = 2.4; } else if (G.comboT <= 0) G.combo = 0; }
-  G.glace = false; for (const o of obs) { if (o.xr && !o.fuite) o.x = o.xr(o.d - G.D); if (o.name === 'verglas' && G.D > o.d0 && G.D < o.d0 + o.len) G.glace = true; }
+  G.toupie = Math.max(0, G.toupie - dt); G.glace = G.toupie > 0; for (const o of obs) { if (o.xr && !o.fuite) o.x = o.xr(o.d - G.D); if (o.name === 'verglas' && G.D > o.d0 && G.D < o.d0 + o.len) G.glace = true; }
   // Obstacles
   const top = G.slide > 0 ? .62 : 1.35;
   for (const o of obs) {
     if (o.aide && !SAVE.vu[o.aide] && !G.voleur && !G.chase) { const q = o.d - G.D; if (q < 32 && q > 5) { hint(AIDES[o.aide]); o.lu = true; } else if (q <= 5 && o.lu) { SAVE.vu[o.aide] = 1; persist(); } }
     if (o.tramp && !o.done && !sup && Math.abs(o.d - G.D) < 1 && Math.abs(o.x - G.x) < 1.05 && G.y < .6) { o.done = true; G.air = true; G.slide = 0; G.wantSlide = false; G.y = .3; G.vy = Math.sqrt(2 * grav * REBOND); G.inv = Math.max(G.inv, .25); o.reb = 1; AU.play('boing'); toast('Boing !', 'bonus'); addCombo(4); burst(G.x, .5, 0, 14, ['#ffd23f', '#5fe0ff', '#ffffff'], { v: 4 }); }
     if (o.dead || o.fuite || o.kind === 'deco') continue; const r = o.d - G.D, near = Math.abs(r) < o.hz + .45, xh = Math.abs(o.x - G.x) < o.hx + .3;
-    let danger = near && xh;
+    let danger = near && xh && !(o.doux === 'moutarde' && o.done);
     if (danger && o.touche) danger = o.touche(r, top); else if (danger && o.kind === 'low') danger = G.y < o.h - .18;
     if (danger && o.actif) danger = o.actif(r);
     if (danger && o.kind === 'high') danger = G.y + top > 1.2 && G.y < 2.7;
@@ -6415,7 +6585,7 @@ function draw(dt) {
     if (o.kind === 'mov' && o.name === 'car') o.m.position.y = Math.sin(t * 22) * .012;
   }
   let n = 0;
-  for (const b of bones) { const z = G.D - b.d; if (z < -Q.vue + 30 || n >= NB) continue; const s = b.gold ? 1.55 : b.mini ? .72 : 1.5; _e.set(0, t * 2.6 + b.ph, .5); _q.setFromEuler(_e); boneMesh.setMatrixAt(n, _m.compose(_p.set(b.x, b.y + Math.sin(t * 3 + b.ph) * .05, z), _q, _s.set(s, s, s))); boneMesh.setColorAt(n, col(b.gold ? '#ffb41f' : !b.mini ? '#c8f02c' : BIOMES[biomeAt(b.d)].id === 'neige' ? '#ffcf70' : '#ffffff')); n++; }
+  for (const b of bones) { const z = G.D - b.d; if (z < -Q.vue + 30 || n >= NB) continue; const s = b.gold ? 1.55 : b.mini ? .72 : 1.5; _e.set(0, t * 2.6 + b.ph, .5); _q.setFromEuler(_e); boneMesh.setMatrixAt(n, _m.compose(_p.set(b.x, b.y + (b.pluie > 0 ? (b.pluie = Math.max(0, b.pluie - dt * 11)) : 0) + Math.sin(t * 3 + b.ph) * .05, z), _q, _s.set(s, s, s))); boneMesh.setColorAt(n, col(b.gold ? '#ffb41f' : !b.mini ? '#c8f02c' : BIOMES[biomeAt(b.d)].id === 'neige' ? '#ffcf70' : '#ffffff')); n++; }
   boneMesh.geometry = palier < MAXP - 1 ? osLeger : osFin; boneMesh.count = n; boneMesh.instanceMatrix.needsUpdate = true; boneMesh.instanceColor.needsUpdate = true;
   for (const it of items) {
     if (it.type === 'L' && it.shown !== G.letters && G.letters < 6) { it.shown = G.letters; const nm = medal(LETTERS[G.letters], '#e8343f'); scene.remove(it.m); nm.position.x = it.x; it.m = nm; scene.add(nm); }
@@ -6743,7 +6913,7 @@ setInterval(() => { appliqueMaj(); chercheMaj(); }, 30000); setTimeout(chercheMa
   try { await Promise.all([document.fonts.load('40px "Lilita One"', 'DOUDOU'), document.fonts.load('800 16px Nunito', 'a')]); } catch (e) { /* police de secours */ }
   AU.init(); appliquePalier(); resetRun(); toggles(); menu(); updateSegs(); requestAnimationFrame(frame); $('charge').classList.add('ok'); if (remisAZero) hint('Les compteurs sont remis à zéro pour tous. À toi de jouer !', 7000); setTimeout(() => $('charge').remove(), 500);
   // Prépare les autres mondes pendant le menu, sans bloquer
-  const names = new Set(); for (const b of Object.values(byBiome)) for (const n of [...b.low, ...b.high, ...b.tall, b.long, b.mov]) names.add(withColor(n)); for (const n of ['sac', 'frigo', 'poubelles', 'gamelle', 'balle', 'portail', ...CAT_COL.flat().flatMap((c) => ['chat:' + c, 'pile:' + c]), ...BIOMES.map((_, i) => 'median:' + i), 'arroseur', 'eau', 'crabe', 'feuilles:or', 'feuilles:herisson', 'trottinette', 'verglas', 'trampoline', 'virevoltant', 'pendule', 'potence', 'filet', 'fourriere', 'tampon', 'mouton', 'scarabee', 'geyser']) names.add(n);
+  const names = new Set(); for (const b of Object.values(byBiome)) for (const n of [...b.low, ...b.high, ...b.tall, b.long, b.mov]) names.add(withColor(n)); for (const n of ['sac', 'frigo', 'poubelles', 'gamelle', 'balle', 'portail', ...CAT_COL.flat().flatMap((c) => ['chat:' + c, 'pile:' + c]), ...BIOMES.map((_, i) => 'median:' + i), 'arroseur', 'eau', 'crabe', 'feuilles:or', 'feuilles:herisson', 'trottinette', 'verglas', 'trampoline', 'virevoltant', 'pendule', 'potence', 'filet', 'fourriere', 'tampon', 'mouton', 'scarabee', 'geyser', ...Object.values(BOSS).flatMap((b) => [b.mod, ...b.prep])]) names.add(n);
   // Décors : le quartier (toujours premier) et les deux mondes suivants. Les autres sont effacés, pour ne pas remplir la mémoire.
   const idle = () => {
     biomeAt(G.D + BIOME_LEN * 2); const w = Math.floor(G.D / BIOME_LEN), utiles = [...new Set([...ordre.slice(w, w + 3), 0])]; let fait = false;
