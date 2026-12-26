@@ -6569,7 +6569,7 @@ function passeEnEco() {
 }
 function menu() {
   persist(); G.defi = false; G.state = 'menu'; resetRun(); G.state = 'menu'; updateAmb(0, true); show('hud', false); show('fin', false); show('pause', false); show('menu', true);
-  passeEnEco(); majMode(); $('m-os').textContent = fmt(SAVE.os); $('m-mis').innerHTML = missionsHTML();
+  passeEnEco(); setTimeout(appliqueMaj, 400); majMode(); $('m-os').textContent = fmt(SAVE.os); $('m-mis').innerHTML = missionsHTML();
   const d = SAVE.defi, fait = d && d.j === aujourdhui(), serie = d && (fait || d.j === hier()) ? d.serie : 0; $('m-defi').textContent = fait ? fmt(d.score) + ' points' : serie ? serie + (serie > 1 ? ' jours de suite' : ' jour de suite') : 'Un seul essai compté';
 }
 // ---------- Difficulté : un record par mode (le défi du jour compte dans Normal) ----------
@@ -6717,13 +6717,18 @@ if (enLigne && 'serviceWorker' in navigator) navigator.serviceWorker.register('s
 
 // ---------- Mise à jour automatique ----------
 // Même l'app restée ouverte en arrière-plan repère une nouvelle version et se recharge, uniquement depuis le menu.
-const MAJ = { vue: 0, dernier: 0 };
+// La nouvelle version est d'abord téléchargée en entier : le rechargement ne peut donc plus retomber sur l'ancienne copie.
+const MAJ = { vue: 0, dernier: 0, charge: false };
 async function chercheMaj() {
-  if (!enLigne || document.hidden || Date.now() - MAJ.dernier < 60000) return; MAJ.dernier = Date.now();
+  if (!enLigne || document.hidden || MAJ.vue || MAJ.charge || Date.now() - MAJ.dernier < 25000) return; MAJ.dernier = Date.now(); MAJ.charge = true;
   try {
-    const r = await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' }), v = Date.parse(r.headers.get('last-modified'));
-    if (r.ok && v > Date.parse(document.lastModified) + 1000) { MAJ.vue = v; appliqueMaj(); }
+    const r = await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' }), date = (x) => Date.parse(x.headers.get('last-modified')), ici = Date.parse(document.lastModified) + 1000;
+    if (r.ok && date(r) > ici) {
+      const n = await fetch(location.pathname, { cache: 'no-cache' }); await n.arrayBuffer();   // réseau lent : l'ancienne copie peut revenir, on revérifie au prochain passage
+      if (n.ok && date(n) > ici) { MAJ.vue = date(n); appliqueMaj(); }
+    }
   } catch (e) { /* hors ligne : on réessaiera */ }
+  MAJ.charge = false;
 }
 function appliqueMaj() {
   if (!MAJ.vue || G.state !== 'menu' || !$('boutique').hidden || !$('aideos').hidden) return;
@@ -6731,7 +6736,7 @@ function appliqueMaj() {
   persist(); location.reload();
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { appliqueMaj(); chercheMaj(); } });
-setInterval(() => { appliqueMaj(); chercheMaj(); }, 30000);
+setInterval(() => { appliqueMaj(); chercheMaj(); }, 30000); setTimeout(chercheMaj, 3000);
 
 // ---------- Démarrage ----------
 (async () => {
