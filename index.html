@@ -112,7 +112,7 @@ svg{display:block;width:1em;height:1em;fill:currentColor}
 .defile{flex:1;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;min-height:0}
 .resume{grid-column:1/-1;display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 14px;border-radius:16px;background:var(--encre);color:#fff}.resume span{font-size:13px;text-align:right;color:#cfc8f0}.carte.rare{box-shadow:0 0 0 3px var(--or)}.monde.doree b::after{content:' ★';color:#e09a00}.note{grid-column:1/-1;margin:-4px 0 0;font-size:13px;color:#54488f}
 .grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:10px;align-content:start;grid-auto-rows:max-content;padding:4px}
-.carte{text-align:center;padding:0 0 8px;border-radius:18px;background:#fff;overflow:hidden;font-size:14px;line-height:1.25}.vig{width:100%;aspect-ratio:1;display:block;margin-bottom:5px;background:#d5ecfa}.vig canvas{width:100%;height:100%;display:block}.vig.la canvas{animation:vig .18s}@keyframes vig{from{opacity:0}}.carte b{display:block}.carte span{display:flex;justify-content:center;align-items:center;gap:4px;color:#6a5fa3}.carte.sel{box-shadow:0 0 0 4px var(--rouge)}
+.carte{text-align:center;padding:0 0 8px;border-radius:18px;background:#fff;overflow:hidden;font-size:14px;line-height:1.25}.vig{width:100%;aspect-ratio:1;display:block;margin-bottom:5px;background:#d5ecfa}.vig img{width:100%;height:100%;display:block}.vig.la img{animation:vig .18s}@keyframes vig{from{opacity:0}}.carte b{display:block}.carte span{display:flex;justify-content:center;align-items:center;gap:4px;color:#6a5fa3}.carte.sel{box-shadow:0 0 0 4px var(--rouge)}
 .ups{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;align-content:start}.up{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:18px;background:#fff}.up>div{flex:1;min-width:0}.up small{display:block;font-size:13px;color:#6a5fa3}.up em{display:flex;gap:4px;margin-top:5px}.up em i{flex:0 1 22px;height:7px;border-radius:4px;background:#d9d5ee}.up em .on{background:var(--balle2)}
 .pic{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:28px;flex:none}
 .prix{flex:none;white-space:nowrap;display:flex;align-items:center;gap:5px;min-height:46px;padding:0 14px;border-radius:15px;background:var(--balle);font-size:16px}.prix svg,.carte svg{width:20px;height:20px}.prix:disabled{background:#d9d5ee;opacity:.75}.max{font-size:14px;color:#6a5fa3}
@@ -5582,6 +5582,8 @@ function palierDepart() {
   return coarse && (navigator.deviceMemory || 8) <= 3 ? 4 : MAXP;
 }
 let palier = palierDepart(), Q = PALIERS[palier];
+// Texture dessinée, gardée en mémoire ordinaire : elle se recharge si le téléphone vide sa mémoire graphique en arrière-plan
+const dessin = (x) => new THREE.CanvasTexture(x.getImageData(0, 0, x.canvas.width, x.canvas.height));
 const renderer = new THREE.WebGLRenderer({ antialias: palier > 1, powerPreference: 'high-performance' });
 
 renderer.shadowMap.enabled = true;
@@ -5676,7 +5678,7 @@ function textMesh(txt, w, h, bg = '#e8343f') {
   const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w); const x = c.getContext('2d');
   x.fillStyle = bg; x.beginPath(); x.roundRect(4, 4, c.width - 8, c.height - 8, 36); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 10; x.beginPath(); x.roundRect(20, 20, c.width - 40, c.height - 40, 24); x.stroke();
   x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; let fs = 104; do { x.font = `${fs}px "Lilita One", sans-serif`; fs -= 4; } while (x.measureText(txt).width > c.width - 110); x.fillText(txt, c.width / 2, c.height / 2 + 6);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const t = dessin(x); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return new THREE.Mesh(new THREE.PlaneGeometry(w, h), worldify(new THREE.MeshLambertMaterial({ map: t, transparent: true, emissive: '#fff', emissiveMap: t, emissiveIntensity: .35 })));
 }
 
@@ -5743,7 +5745,7 @@ function updateParts(dt, adv) {
 const NO = 48;
 const ronds = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), worldify(new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: (() => {
   const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-  g.addColorStop(0, 'rgba(20,14,40,.5)'); g.addColorStop(.55, 'rgba(20,14,40,.38)'); g.addColorStop(1, 'rgba(20,14,40,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+  g.addColorStop(0, 'rgba(20,14,40,.5)'); g.addColorStop(.55, 'rgba(20,14,40,.38)'); g.addColorStop(1, 'rgba(20,14,40,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return dessin(x);
 })() })), NO);
 ronds.frustumCulled = false; ronds.visible = false; scene.add(ronds);
 function dessineRonds() {
@@ -5771,7 +5773,7 @@ function medal(txt, bg) {
     const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
     x.fillStyle = '#fff'; x.fillRect(0, 0, 256, 256); x.fillStyle = bg; x.beginPath(); x.arc(128, 128, 108, 0, TAU); x.fill();
     x.fillStyle = '#fff'; x.font = `${txt.length > 1 ? 120 : 168}px "Lilita One", sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 128, 138);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.center.set(.5, .5);
+    const t = dessin(x); t.colorSpace = THREE.SRGBColorSpace; t.center.set(.5, .5);
     const f = worldify(new THREE.MeshBasicMaterial({ map: t })), e = worldify(new THREE.MeshBasicMaterial({ color: '#ffd23f' })); medMats[key] = [e, f, f];
   }
   const g = new THREE.Group(), m = new THREE.Mesh(medGeo, medMats[key]); m.rotation.set(Math.PI / 2, Math.PI / 2, 0); m.castShadow = true; g.add(m); return g;
@@ -6805,16 +6807,19 @@ function thumb(kind, id) { // Vignette : vrai rendu 3D, dans un coin de la toile
     if (haut) { const y = (id === 'ovni' ? 1.62 : 1.5) - d.bas; c.position.set(1.4, y + .5, id === 'ovni' ? -4.1 : -3.6); c.lookAt(0, y, -.5 - (d.bas ? .15 : 0)); }
   }
   const T = renderer.domElement, r = renderer.getPixelRatio(), S = Math.min(COTE, T.width, T.height), v = S / r;
-  renderer.setViewport(0, 0, v, v); renderer.setScissor(0, 0, v, v); renderer.setScissorTest(true); renderer.render(sc, c); renderer.setScissorTest(false); renderer.setViewport(0, 0, T.width / r, T.height / r);
-  const cv = document.createElement('canvas'); cv.width = cv.height = COTE; cv.getContext('2d').drawImage(T, 0, T.height - S, S, S, 0, 0, COTE, COTE);
-  if (d) jeteChien(d); sc.overrideMaterial?.dispose(); return cv;
+  renderer.setViewport(0, 0, v, v); renderer.setScissor(0, 0, v, v); renderer.setScissorTest(true); renderer.render(sc, c);
+  const gl = renderer.getContext(), px = new Uint8Array(S * S * 4); gl.readPixels(0, 0, S, S, gl.RGBA, gl.UNSIGNED_BYTE, px); renderer.setScissorTest(false); renderer.setViewport(0, 0, T.width / r, T.height / r);
+  const cv = document.createElement('canvas'); cv.width = cv.height = S; const x = cv.getContext('2d', { willReadFrequently: true }), I = x.createImageData(S, S);
+  for (let y = 0, n = S * 4; y < S; y++) I.data.set(px.subarray((S - 1 - y) * n, (S - y) * n), y * n); x.putImageData(I, 0, 0);   // lecture directe : après une perte de mémoire graphique, recopier la toile du jeu ne donne plus que du noir
+  if (d) jeteChien(d); sc.overrideMaterial?.dispose();
+  const im = new Image(); im.alt = ''; im.decoding = 'sync'; im.src = cv.toDataURL('image/jpeg', .92); return im;   // une image, pas une toile : le téléphone vide les toiles quand l'app reste longtemps en arrière-plan
 }
 // La niche s'ouvre tout de suite ; les vignettes arrivent ensuite, une par image, celles qu'on voit d'abord
 const vignette = (kind, id) => `<i class="vig" data-vig="${kind}:${id}"></i>`;
 let attente = [], nVig = 0;
 function remplitVignettes() { attente = [...$('s-liste').querySelectorAll('.vig')].filter((e) => { const cv = thumbs[e.dataset.vig]; if (cv) e.append(cv); return !cv; }); }
 function faitVignette() {
-  if (!attente.length || $('boutique').hidden) return;
+  if (!attente.length || $('boutique').hidden || renderer.getContext().isContextLost()) return;
   const L = $('s-liste').getBoundingClientRect(); let i = attente.findIndex((e) => { const b = e.getBoundingClientRect(); return b.bottom > L.top - 40 && b.top < L.bottom + 40; });
   if (i < 0) { if (++nVig % 6) return; i = 0; }              // hors de vue : sans se presser
   const e = attente.splice(i, 1)[0], k = e.dataset.vig, p = k.indexOf(':'); e.append(thumbs[k] = thumb(k.slice(0, p), k.slice(p + 1))); e.classList.add('la');
