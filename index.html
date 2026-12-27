@@ -6602,8 +6602,90 @@ function renewMissions() { SAVE.mis = SAVE.mis.map((m) => m.v >= m.n ? newMissio
 // 5 carottes dorées dans la même partie : des lapins ailés emportent Doudou. La course est figée pendant ce temps.
 // Tout est fabriqué au premier voyage seulement : le jeu ne se charge pas plus lentement pour autant.
 const CAROTTE = { but: 5, combo: 4, ecart: [450, 800] };   // combo minimal pour en voir, distance entre deux apparitions
-let esp = null; const espace = () => esp ||= creeEspace();
+// Un voyage sur deux dans l'espace, l'autre sous la mer. Tout premier voyage : l'espace.
+let esp = null, _espace = null, _ocean = null;
+const espace = () => esp = ((SAVE.vu.espace || 0) + (SAVE.vu.ocean || 0)) % 2 ? _ocean ||= creeOcean() : _espace ||= creeEspace();
+// Ce que les deux voyages partagent : les lapins ailés, l'enlèvement, le monde mis de côté et le retour sur la piste
+let _lap = null; const lapinos = () => _lap ||= creeLapinos();
+function creeLapinos() {
+Object.assign(MODELS, {
+  lapin(n) {
+    const k = new Kit(), [C, D] = [['#ffffff', '#ffb3c7'], ['#f4c9a0', '#ff9db5'], ['#c9c3dc', '#ffb3c7'], ['#8d6a58', '#f2b6a8']][n], o = { glow: .5 };
+    k.ball(.3, C, 0, 0, .04, { s: [.95, .95, 1.2], ...o }).ball(.25, '#ffffff', 0, -.07, -.06, { s: [.8, .8, 1.1], ...o }).ball(.13, '#ffffff', 0, .06, .42, { glow: 1 });
+    k.ball(.26, C, 0, .32, -.26, { s: [1, .95, 1], ...o }).ball(.12, '#ffffff', -.07, .25, -.46, o).ball(.12, '#ffffff', .07, .25, -.46, o).ball(.045, '#ff7a9a', 0, .32, -.54, o).box(.09, .1, .03, '#ffffff', 0, .16, -.55, { glow: 1 });
+    for (const q of [-1, 1]) {
+      k.ball(.06, '#1c1230', q * .13, .4, -.47, o).ball(.022, '#ffffff', q * .115, .425, -.525, { glow: 2.5 });
+      k.push(q * .11, .52, -.2, 0, 1, .28, q * -.2).ball(.1, C, 0, .25, 0, { s: [.85, 2.9, .5], ...o }).ball(.065, D, 0, .24, -.035, { s: [.8, 3, .4], ...o }).pop();
+      k.add(capGeo(.06, .18), C, { p: [q * .14, -.28, -.16], r: [.35, 0, 0], ...o }).ball(.11, C, q * .16, -.26, .24, { s: [.8, .7, 1.5], ...o });
+    }
+    if (n === '0') { k.add(torGeo(.255, .04), '#7a4a2e', { p: [0, .47, -.25], r: [Math.PI / 2 - .3, 0, 0], ...o }); for (const q of [-1, 1]) k.cyl(.1, .1, .07, '#ffc93a', q * .11, .56, -.45, { r: [Math.PI / 2 - .4, 0, 0], seg: 14, ...o }).cyl(.072, .072, .08, '#8fe0ff', q * .11, .562, -.455, { r: [Math.PI / 2 - .4, 0, 0], seg: 14, glow: 2.4 }); }
+    return k;
+  },
+  aileL() { const k = new Kit(); for (let i = 0; i < 6; i++) k.ball(.19 - i * .017, '#ffffff', .06 + i * .11, Math.sin(i * .55) * .15, i * .015, { s: [1, .9, .3], glow: 1.2 }).ball(.12 - i * .008, i % 2 ? '#d5eaff' : '#ffffff', .1 + i * .11, -.15 + Math.sin(i * .55) * .13, .03 + i * .015, { s: [.8, 1.45, .28], r: [0, 0, .12 + i * .09], glow: 1.2 }); return k; },
+  masqueL() { const k = new Kit(); for (const q of [-1, 1]) k.add(torGeo(.105, .03, TAU, 16), '#ff5a5a', { p: [q * .13, .4, -.54], glow: 1.4 }).cyl(.1, .1, .02, '#9ff0ff', q * .13, .4, -.535, { r: [Math.PI / 2, 0, 0], seg: 14, glow: 2.2 }); return k.box(.07, .03, .03, '#ff5a5a', 0, .4, -.55, { glow: 1.4 }).add(capGeo(.03, .34), '#ffd23f', { p: [.27, .5, -.4], glow: 1.4 }); },
+});
+// ---------- Lapins ailés ----------
+const lapins = [0, 1, 2, 3].map((n) => {
+  const g = new THREE.Group(), c = new THREE.Mesh(GEO('lapin:' + n), MAT); c.castShadow = true; g.add(c); g.scale.setScalar(.98); g.visible = false; g.masque = new THREE.Mesh(GEO('masqueL'), MAT); g.masque.visible = false; g.add(g.masque); scene.add(g);
+  g.ailes = [-1, 1].map((q) => { const a = new THREE.Group(), m = new THREE.Mesh(GEO('aileL'), MAT2); m.scale.x = q; a.position.set(q * .16, .14, .06); a.add(m); g.add(a); return a; }); return g;
+});
+const PRISE = [[-.4, 1.68, -.12], [.4, 1.68, -.12], [-.36, 1.66, .62], [.36, 1.66, .62]];
+// k : 0 = au loin (au-dessus), 1 = accrochés à Doudou
+function placeLapins(t, k, D = dog.root.position, loin = 9) {
+  lapins.forEach((g, i) => {
+    const e = smooth(clamp(k * 1.35 - i * .09, 0, 1)), a = t * 1.8 + i * TAU / 4, [x, y, z] = PRISE[i], r = 2.6 + loin * .25;
+    g.visible = k > 0; g.position.set(D.x + lerp(Math.cos(a) * r, x, e), D.y - (dog.bas || 0) + lerp(loin + Math.sin(t * 3 + i) * .5, y + Math.sin(t * 9 + i * 1.7) * .05, e), D.z + lerp(Math.sin(a) * r, z, e));
+    g.rotation.set(lerp(.5, -.12, e), lerp(-a, 0, e), Math.sin(t * 6 + i) * .08); g.ailes.forEach((w, j) => { w.rotation.z = (j ? 1 : -1) * (.2 + Math.sin(t * 26 + i) * .65); });
+  });
+}
+const cacheLapins = () => lapins.forEach((g) => { g.visible = false; });
+
+// Retire ce qui gênerait la scène ou le retour, comme après « Continuer »
+function degage(ap) {
+  annuleMicky(); for (const o of obs) if (o.d - o.hz < G.D + ap || o.kind === 'median') { scene.remove(o.m); o.dead = true; } obs = obs.filter((o) => !o.dead);
+  for (const i of items) if (i.d < G.D + 14) { scene.remove(i.m); i.dead = true; } items = items.filter((i) => !i.dead); bones = bones.filter((b) => b.d > G.D + 14);
+  G.chase = null; chaseM.visible = false; G.voleur = null; voleurM.visible = false; if (G.boss) G.boss.pris = 0;
+}
+const ENV = { vue: 1.1, prise: 2.15, fin: 5 };
+const camE = (px, py, pz, lx, ly, lz, fov, k) => { cam.p.lerp(cT.set(px, py, pz), k); cam.l.lerp(cL.set(lx, ly, lz), k); camera.position.copy(cam.p); if (G.shake > 0) { G.shake -= .016; camera.position.x += rnd(-.12, .12); camera.position.y += rnd(-.12, .12); } camera.fov = lerp(camera.fov, fov, Math.min(1, k * 1.2)); camera.updateProjectionMatrix(); camera.lookAt(cam.l); };
+function sceneEnvol(S, dt, t, suite) {
+  const p0 = S.p, p = S.p += dt, passe = (k) => p0 < k && p >= k, R = dog.root, port = camera.aspect < .8, bx = S.x0, c0 = S.cote;
+  const h = S.y0 * (1 - smooth(p / .5)) + (p < ENV.prise ? 0 : ((p - ENV.prise) / 1) ** 2.1 * 6.2), sec = p > ENV.prise ? Math.sin(p * 5) * .12 : 0;
+  poseDog(dog, p < ENV.prise ? 'idle' : 'run', t, dt, 24, 0, 0); R.visible = true; R.position.set(bx, h, 0); R.rotation.set(p < ENV.prise ? 0 : .12 + sec * .6, 0, sec);
+  if (p > ENV.vue - .35 && p < ENV.prise) dog.head.rotation.x = .75 * smooth((p - ENV.vue + .35) / .4);
+  placeLapins(t, clamp((p - ENV.vue + .5) / (ENV.prise - ENV.vue + .5), 0.001, 1), R.position, 9);
+  if (passe(ENV.vue - .35)) { toast('Lapinos à la rescousse', 'super'); AU.play('couine'); } if (passe(ENV.prise)) { AU.play('boing'); AU.play('ouaf', 1); buzz(50); burst(bx, .3, 0, 16, ['#ffffff', '#efe6d8'], { v: 4, s: .14 }); }
+  if (p > ENV.prise && Math.random() < dt * 14) burst(bx + rnd(-.6, .6), h + 1.6, 0, 1, ['#ffffff', '#dff1ff'], { v: 1.4, s: .1, L: 1, g: 2, up: 0 });
+  const e = smooth((p - ENV.prise) / 1.4), q = port ? 1.35 : 1; camE(bx + c0 * lerp(3, 3.6, e) * q, h + lerp(2.4, -.6, e), lerp(-5.5, -5, e) * q, bx, h + lerp(1.5, 1.2, e), 0, 52, 1 - Math.exp(-(p < 1 ? 5 : 7) * dt)); sky.position.copy(camera.position);
+  voile(smooth((p - ENV.fin + .55) / .5)); if (p >= ENV.fin) suite();
+}
+const voile = (v) => { $('blanc').style.opacity = v.toFixed(3); };
+const caches = () => [sky, clouds, meteo, ronds, boneMesh, bubble, ...astres.map((a) => a.m), ...segs.flatMap((s) => [s.m, s.arche]).filter(Boolean), ...obs.map((o) => o.m), ...items.map((i) => i.m), ...balles.map((b) => b.m), camionM, chaseM, voleurM, pointM];
+let remettre = [];
+const cacheMonde = () => { remettre = caches().map((m) => [m, m.visible]); for (const [m] of remettre) m.visible = false; };
+// Remet le monde de la course exactement où il en était
+function rendMonde() {
+  for (const [m, v] of remettre) m.visible = v; remettre = []; U.uBend.value.set(0, .0011, 0); scene.fog.near = Q.brume[0]; scene.fog.far = Q.brume[1]; for (const p of pP) p.l = 0; for (const i of ['toast', 'aide']) $(i).className = '';
+  dog.root.rotation.set(0, 0, 0); document.body.classList.remove('espace'); ambBi = -1; updateAmb(0, true);
+}
+function prelude(S) {
+  S.pts0 = G.score; S.os0 = G.os; S.x0 = G.x; S.y0 = G.y; S.cote = G.x > .5 ? -1 : 1; S.p = 0; G.carottes = 0; G.gen.carD = G.gen.d + 1500;
+  degage(26); G.slide = 0; G.jumpBuf = 0; G.air = false; G.vy = 0; dog.cape.visible = false; G.shake = 0;
+  document.body.classList.add('espace'); document.activeElement?.blur?.(); show('hud', false); $('aide').className = '';
+  G.state = 'envol'; dog.root.rotation.set(0, 0, 0); toast('5 carottes dorées !', 'super'); AU.play('super');
+}
+// Les lapins lâchent Doudou au-dessus de la piste, énergie pleine et route dégagée. Appeler après avoir quitté le niveau.
+function retourPiste(S, butin, cle) {
+  degage(70);
+  Object.assign(G, { state: 'run', y: 8, vy: 0, air: true, slide: 0, inv: 3.5, stumble: 0, jumpBuf: 0, en: 100, plat: 0, faim: false, comboT: 6.5, speed: Math.min(G.speed, MD().v0), barkT: 0, vx: 0, camK: 1, camY: 6, shake: 0 });
+  cam.p.set(G.x * .62, 8.2, camera.aspect < .8 ? 7.4 : 6.6); cam.l.set(G.x * .72, 5.9, -6.5); show('hud', true); hud(); AU.play('ouaf', 1);
+  toast('Retour sur Terre !', 'monde'); hint(`${butin} : ${fmt(G.score - S.pts0)} points et ${fmt(G.os - S.os0)} os`, 3800); SAVE.vu[cle] = (SAVE.vu[cle] || 0) + 1; exploit('espace'); persist(); last = performance.now();
+}
+return { lapins, placeLapins, cacheLapins, degage, ENV, camE, sceneEnvol, voile, cacheMonde, rendMonde, prelude, retourPiste };
+}
+
 function creeEspace() {
+const { placeLapins, cacheLapins, ENV, camE, sceneEnvol, voile, cacheMonde, rendMonde, prelude, retourPiste } = lapinos();
 // Toute la scène flotte autour de CY, bien au-dessus du sol du jeu.
 const CY = 20;
 const ESP = { v: 36, ouaf: 1.8, aimant: 2.5, comete: 11, but: 20, lim: [3.7, 4.1] };
@@ -6643,19 +6725,6 @@ Object.assign(MODELS, {
     for (const q of [-1, 1]) k.ball(.36, '#ffffff', q * .38, .62, 2.72, { s: [1, 1.2, .6], glow: 2.5 }).ball(.15, '#1c1230', q * .34, .56, 2.94, { s: [1, 1.2, .5], ...o }).box(.44, .09, .1, '#5a1a14', q * .42, 1.14, 2.78, { r: [0, 0, q * -.45], ...o });
     return k.ball(.25, '#5a1a14', 0, -.02, 2.96, { s: [1.1, 1.25, .5], ...o }).ball(.13, '#ff8fa0', 0, -.14, 3.05, { s: [1.1, .7, .5], ...o });
   },
-  lapin(n) {
-    const k = new Kit(), [C, D] = [['#ffffff', '#ffb3c7'], ['#f4c9a0', '#ff9db5'], ['#c9c3dc', '#ffb3c7'], ['#8d6a58', '#f2b6a8']][n], o = { glow: .5 };
-    k.ball(.3, C, 0, 0, .04, { s: [.95, .95, 1.2], ...o }).ball(.25, '#ffffff', 0, -.07, -.06, { s: [.8, .8, 1.1], ...o }).ball(.13, '#ffffff', 0, .06, .42, { glow: 1 });
-    k.ball(.26, C, 0, .32, -.26, { s: [1, .95, 1], ...o }).ball(.12, '#ffffff', -.07, .25, -.46, o).ball(.12, '#ffffff', .07, .25, -.46, o).ball(.045, '#ff7a9a', 0, .32, -.54, o).box(.09, .1, .03, '#ffffff', 0, .16, -.55, { glow: 1 });
-    for (const q of [-1, 1]) {
-      k.ball(.06, '#1c1230', q * .13, .4, -.47, o).ball(.022, '#ffffff', q * .115, .425, -.525, { glow: 2.5 });
-      k.push(q * .11, .52, -.2, 0, 1, .28, q * -.2).ball(.1, C, 0, .25, 0, { s: [.85, 2.9, .5], ...o }).ball(.065, D, 0, .24, -.035, { s: [.8, 3, .4], ...o }).pop();
-      k.add(capGeo(.06, .18), C, { p: [q * .14, -.28, -.16], r: [.35, 0, 0], ...o }).ball(.11, C, q * .16, -.26, .24, { s: [.8, .7, 1.5], ...o });
-    }
-    if (n === '0') { k.add(torGeo(.255, .04), '#7a4a2e', { p: [0, .47, -.25], r: [Math.PI / 2 - .3, 0, 0], ...o }); for (const q of [-1, 1]) k.cyl(.1, .1, .07, '#ffc93a', q * .11, .56, -.45, { r: [Math.PI / 2 - .4, 0, 0], seg: 14, ...o }).cyl(.072, .072, .08, '#8fe0ff', q * .11, .562, -.455, { r: [Math.PI / 2 - .4, 0, 0], seg: 14, glow: 2.4 }); }
-    return k;
-  },
-  aileL() { const k = new Kit(); for (let i = 0; i < 6; i++) k.ball(.19 - i * .017, '#ffffff', .06 + i * .11, Math.sin(i * .55) * .15, i * .015, { s: [1, .9, .3], glow: 1.2 }).ball(.12 - i * .008, i % 2 ? '#d5eaff' : '#ffffff', .1 + i * .11, -.15 + Math.sin(i * .55) * .13, .03 + i * .015, { s: [.8, 1.45, .28], r: [0, 0, .12 + i * .09], glow: 1.2 }); return k; },
   // Collier à traverser
   collier() { const k = new Kit(), o = { glow: 1.8 }; k.add(torGeo(1.75, .17, TAU, 40), '#e8343f', o); for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; k.ball(.12, '#ffffff', Math.cos(a) * 1.75, Math.sin(a) * 1.75, .14, { glow: 2.5 }); } return k.cyl(.42, .42, .12, '#ffd23f', 0, -2.2, 0, { r: [Math.PI / 2, 0, 0], seg: 20, glow: 2.5 }); },
   // Décor qui défile sur les côtés, en formes légères
@@ -6709,22 +6778,6 @@ const traitM = Array.from({ length: 12 }, () => { const m = new THREE.Mesh(BOX, 
 const cibleM = new THREE.Mesh(torGeo(1, .07, TAU, 32), new THREE.MeshBasicMaterial({ color: '#e6ff4a', fog: false })); espG.add(cibleM);
 const viseM = Array.from({ length: 5 }, () => { const g = new THREE.Group(), mt = new THREE.MeshBasicMaterial({ color: '#5fe6ff', fog: false }); for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(torGeo(1, .05, .95, 10), mt); m.rotation.z = i * TAU / 4; g.add(m); } espG.add(g); return g; });
 
-// ---------- Lapins ailés ----------
-const lapins = [0, 1, 2, 3].map((n) => {
-  const g = new THREE.Group(), c = new THREE.Mesh(GEO('lapin:' + n), MAT); c.castShadow = true; g.add(c); g.scale.setScalar(.98); g.visible = false; scene.add(g);
-  g.ailes = [-1, 1].map((q) => { const a = new THREE.Group(), m = new THREE.Mesh(GEO('aileL'), MAT2); m.scale.x = q; a.position.set(q * .16, .14, .06); a.add(m); g.add(a); return a; }); return g;
-});
-const PRISE = [[-.4, 1.68, -.12], [.4, 1.68, -.12], [-.36, 1.66, .62], [.36, 1.66, .62]];
-// k : 0 = au loin (au-dessus), 1 = accrochés à Doudou
-function placeLapins(t, k, D = dog.root.position, loin = 9) {
-  lapins.forEach((g, i) => {
-    const e = smooth(clamp(k * 1.35 - i * .09, 0, 1)), a = t * 1.8 + i * TAU / 4, [x, y, z] = PRISE[i], r = 2.6 + loin * .25;
-    g.visible = k > 0; g.position.set(D.x + lerp(Math.cos(a) * r, x, e), D.y - (dog.bas || 0) + lerp(loin + Math.sin(t * 3 + i) * .5, y + Math.sin(t * 9 + i * 1.7) * .05, e), D.z + lerp(Math.sin(a) * r, z, e));
-    g.rotation.set(lerp(.5, -.12, e), lerp(-a, 0, e), Math.sin(t * 6 + i) * .08); g.ailes.forEach((w, j) => { w.rotation.z = (j ? 1 : -1) * (.2 + Math.sin(t * 26 + i) * .65); });
-  });
-}
-const cacheLapins = () => lapins.forEach((g) => { g.visible = false; });
-
 // ---------- Casque-bocal ----------
 const bocal = new THREE.Mesh(new THREE.SphereGeometry(.74, 24, 18), bubble.material.clone()); bocal.material.uniforms.t = U.uTime; bocal.visible = false;
 const colB = new THREE.Mesh(torGeo(.44, .07, TAU, 28), new THREE.MeshBasicMaterial({ color: '#ffd23f', fog: false })); colB.rotation.x = Math.PI / 2 - .35; colB.position.set(0, -.56, .22); bocal.add(colB);
@@ -6768,52 +6821,18 @@ const gagne = (n) => { const v = n * 5; G.score += v; return v; };
 
 // ---------- L'enlèvement ----------
 function lancerEnvol() {
-  preparer(); S.pts0 = G.score; S.os0 = G.os; S.x0 = G.x; S.y0 = G.y; S.cote = G.x > .5 ? -1 : 1; G.carottes = 0; G.gen.carD = G.gen.d + 1500;
-  degage(26); G.slide = 0; G.jumpBuf = 0; G.air = false; G.vy = 0; dog.cape.visible = false; G.shake = 0;
-  document.body.classList.add('espace'); document.activeElement?.blur?.(); show('hud', false); $('aide').className = '';
+  preparer(); prelude(S);
   bocal.visible = false; dog.head.add(bocal); bocal.position.set(0, .16, -.16);
-  G.state = 'envol'; dog.root.rotation.set(0, 0, 0); toast('5 carottes dorées !', 'super'); AU.play('super');
 }
-// Retire ce qui gênerait la scène ou le retour, comme après « Continuer »
-function degage(ap) {
-  annuleMicky(); for (const o of obs) if (o.d - o.hz < G.D + ap || o.kind === 'median') { scene.remove(o.m); o.dead = true; } obs = obs.filter((o) => !o.dead);
-  for (const i of items) if (i.d < G.D + 14) { scene.remove(i.m); i.dead = true; } items = items.filter((i) => !i.dead); bones = bones.filter((b) => b.d > G.D + 14);
-  G.chase = null; chaseM.visible = false; G.voleur = null; voleurM.visible = false; if (G.boss) G.boss.pris = 0;
-}
-const ENV = { vue: 1.1, prise: 2.15, fin: 5 };
-const camE = (px, py, pz, lx, ly, lz, fov, k) => { cam.p.lerp(cT.set(px, py, pz), k); cam.l.lerp(cL.set(lx, ly, lz), k); camera.position.copy(cam.p); if (G.shake > 0) { G.shake -= .016; camera.position.x += rnd(-.12, .12); camera.position.y += rnd(-.12, .12); } camera.fov = lerp(camera.fov, fov, Math.min(1, k * 1.2)); camera.updateProjectionMatrix(); camera.lookAt(cam.l); };
-function sceneEnvol(dt, t) {
-  const p0 = S.p, p = S.p += dt, passe = (k) => p0 < k && p >= k, R = dog.root, port = camera.aspect < .8, bx = S.x0, c0 = S.cote;
-  const h = S.y0 * (1 - smooth(p / .5)) + (p < ENV.prise ? 0 : ((p - ENV.prise) / 1) ** 2.1 * 6.2), sec = p > ENV.prise ? Math.sin(p * 5) * .12 : 0;
-  poseDog(dog, p < ENV.prise ? 'idle' : 'run', t, dt, 24, 0, 0); R.visible = true; R.position.set(bx, h, 0); R.rotation.set(p < ENV.prise ? 0 : .12 + sec * .6, 0, sec);
-  if (p > ENV.vue - .35 && p < ENV.prise) dog.head.rotation.x = .75 * smooth((p - ENV.vue + .35) / .4);
-  placeLapins(t, clamp((p - ENV.vue + .5) / (ENV.prise - ENV.vue + .5), 0.001, 1), R.position, 9);
-  if (passe(ENV.vue - .35)) { toast('Lapinos à la rescousse', 'super'); AU.play('couine'); } if (passe(ENV.prise)) { AU.play('boing'); AU.play('ouaf', 1); buzz(50); burst(bx, .3, 0, 16, ['#ffffff', '#efe6d8'], { v: 4, s: .14 }); }
-  if (p > ENV.prise && Math.random() < dt * 14) burst(bx + rnd(-.6, .6), h + 1.6, 0, 1, ['#ffffff', '#dff1ff'], { v: 1.4, s: .1, L: 1, g: 2, up: 0 });
-  const e = smooth((p - ENV.prise) / 1.4), q = port ? 1.35 : 1; camE(bx + c0 * lerp(3, 3.6, e) * q, h + lerp(2.4, -.6, e), lerp(-5.5, -5, e) * q, bx, h + lerp(1.5, 1.2, e), 0, 52, 1 - Math.exp(-(p < 1 ? 5 : 7) * dt)); sky.position.copy(camera.position);
-  voile(smooth((p - ENV.fin + .55) / .5)); if (p >= ENV.fin) versEspace();
-}
-const voile = (v) => { $('blanc').style.opacity = v.toFixed(3); };
-const caches = () => [sky, clouds, meteo, ronds, boneMesh, bubble, ...astres.map((a) => a.m), ...segs.flatMap((s) => [s.m, s.arche]).filter(Boolean), ...obs.map((o) => o.m), ...items.map((i) => i.m), ...balles.map((b) => b.m), camionM, chaseM, voleurM, pointM];
-let remettre = [];
 function versEspace() {
-  remettre = caches().map((m) => [m, m.visible]); for (const [m] of remettre) m.visible = false;
-  G.state = 'espace'; S.phase = 'arrivee'; S.p = 0; espG.visible = true; voile(1); FL.saut = 40;
+  cacheMonde(); G.state = 'espace'; S.phase = 'arrivee'; S.p = 0; espG.visible = true; voile(1); FL.saut = 40;
   AU.root = 7; AU.minor = false; U.uBend.value.set(0, 0, 0); S.cam = 1; cam.p.set(4.2, CY + 1, -6); cam.l.set(0, CY + 1, 0);
 }
-// Remet le monde de la course exactement où il en était
 function quitter() {
-  for (const [m, v] of remettre) m.visible = v; remettre = []; espG.visible = false; cacheLapins(); bocal.visible = false; bocal.removeFromParent(); voile(0); $('proche').hidden = true; doigt = null; for (const o of ondes) { o.t = 1; o.m.visible = false; }
-  U.uBend.value.set(0, .0011, 0); scene.fog.near = Q.brume[0]; scene.fog.far = Q.brume[1]; for (const p of pP) p.l = 0; for (const i of ['toast', 'aide']) $(i).className = '';
-  dog.root.rotation.set(0, 0, 0); document.body.classList.remove('espace'); for (const o of S.objets) espG.remove(o.m); S.objets = []; S.croqs = []; ambBi = -1; updateAmb(0, true);
+  rendMonde(); espG.visible = false; cacheLapins(); bocal.visible = false; bocal.removeFromParent(); voile(0); $('proche').hidden = true; doigt = null; for (const o of ondes) { o.t = 1; o.m.visible = false; }
+  for (const o of S.objets) espG.remove(o.m); S.objets = []; S.croqs = [];
 }
-// Les lapins lâchent Doudou au-dessus de la piste, énergie pleine et route dégagée
-function retour() {
-  const pts = G.score - S.pts0, os = G.os - S.os0; quitter(); degage(70);
-  Object.assign(G, { state: 'run', y: 8, vy: 0, air: true, slide: 0, inv: 3.5, stumble: 0, jumpBuf: 0, en: 100, plat: 0, faim: false, comboT: 6.5, speed: Math.min(G.speed, MD().v0), barkT: 0, vx: 0, camK: 1, camY: 6, shake: 0 });
-  cam.p.set(G.x * .62, 8.2, camera.aspect < .8 ? 7.4 : 6.6); cam.l.set(G.x * .72, 5.9, -6.5); show('hud', true); hud(); AU.play('ouaf', 1);
-  toast('Retour sur Terre !', 'monde'); hint(`Butin de l'espace : ${fmt(pts)} points et ${fmt(os)} os`, 3800); SAVE.vu.espace = (SAVE.vu.espace || 0) + 1; exploit('espace'); persist(); last = performance.now();
-}
+const retour = () => { quitter(); retourPiste(S, 'Butin de l\'espace', 'espace'); };
 
 // ---------- Boucle du niveau ----------
 function aboieEspace() {
@@ -6942,16 +6961,336 @@ function hudEspace() {
 
 // ---------- Commandes du vol ----------
 let doigt = null;
-$('jeu').addEventListener('pointerdown', (e) => { if (G.state === 'envol' && S.p > 1.8) { versEspace(); return; } if (G.state === 'espace') doigt = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), m: 0 }; });
+$('jeu').addEventListener('pointerdown', (e) => { if (esp !== moi) return; if (G.state === 'envol' && S.p > 1.8) { versEspace(); return; } if (G.state === 'espace') doigt = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), m: 0 }; });
 addEventListener('pointermove', (e) => {
   if (!doigt || e.pointerId !== doigt.id || G.state !== 'espace') return; const k = 15.5 / Math.max(520, innerHeight), dx = e.clientX - doigt.x, dy = e.clientY - doigt.y; doigt.x = e.clientX; doigt.y = e.clientY; doigt.m = Math.max(doigt.m, Math.hypot(e.clientX - doigt.x0, e.clientY - doigt.y0));
   if (S.phase === 'vol') { S.tx = clamp(S.tx + dx * k * 1.25, -ESP.lim[0], ESP.lim[0]); S.ty = clamp(S.ty - dy * k * 1.1, -ESP.lim[1], ESP.lim[1]); }
 });
 addEventListener('pointerup', (e) => { if (doigt && e.pointerId === doigt.id) { if (doigt.m < 12 && performance.now() - doigt.t < 260) aboieEspace(); doigt = null; } }); addEventListener('pointercancel', () => { doigt = null; });
 const TOUCHES = { ArrowLeft: 'g', KeyQ: 'g', KeyA: 'g', ArrowRight: 'd', KeyD: 'd', ArrowUp: 'h', KeyZ: 'h', KeyW: 'h', ArrowDown: 'b', KeyS: 'b' };
-for (const n of ['keydown', 'keyup']) addEventListener(n, (e) => { if (G.state !== 'espace') return; const c = TOUCHES[e.code]; if (c) { (S.touches ||= {})[c] = n === 'keydown'; e.preventDefault(); } else if (n === 'keydown' && !e.repeat && ['Space', 'Enter', 'KeyB'].includes(e.code)) { aboieEspace(); e.preventDefault(); } });
+for (const n of ['keydown', 'keyup']) addEventListener(n, (e) => { if (G.state !== 'espace' || esp !== moi) return; const c = TOUCHES[e.code]; if (c) { (S.touches ||= {})[c] = n === 'keydown'; e.preventDefault(); } else if (n === 'keydown' && !e.repeat && ['Space', 'Enter', 'KeyB'].includes(e.code)) { aboieEspace(); e.preventDefault(); } });
 
-return { lancer: lancerEnvol, scene: sceneEnvol, tick: tickEspace, aboie: aboieEspace, quitter, get etat() { return S; } };
+const moi = { lancer: lancerEnvol, scene: (dt, t) => sceneEnvol(S, dt, t, versEspace), tick: tickEspace, aboie: aboieEspace, quitter, get etat() { return S; } }; return moi;
+}
+
+// =====================================================================
+// 8 ter. L'OS-CÉAN : le second niveau super bonus, sous la mer
+// =====================================================================
+// Un festin sans contrainte : ni ennemi, ni jauge, ni échec. Appuyer fait plonger, relâcher fait remonter et bondir hors de l'eau.
+// Règle du niveau : le décor est bleu et mat, tout ce qui est doré et brillant se ramasse. Fabriqué au premier voyage seulement.
+function creeOcean() {
+const { lapins, placeLapins, cacheLapins, degage, ENV, camE, sceneEnvol, voile, cacheMonde, rendMonde, prelude, retourPiste } = lapinos();
+const EAU = 16, SOL = 4, BAS = 6.2;                                                  // hauteur de la surface, du sable, et la plus basse de Doudou
+const OCE = { v: 30, ouaf: 1.4, part: .66, aimant: 3.1, lim: 4.3, haut: 30, os: 2, grotte: [640, 950], baleine: 1075, ventre: 6.6, auto: 2.2 };
+const oceG = new THREE.Group(); oceG.visible = false; scene.add(oceG);
+const basic = (o = {}) => new THREE.MeshBasicMaterial({ vertexColors: true, ...o }), OCT = new THREE.SphereGeometry(1, 6, 4);
+
+// ---------- Modèles ----------
+Object.assign(MODELS, {
+  // Poisson-croquette : biscuit doré à queue en éventail
+  poissonO() {
+    const k = new Kit(), o = { glow: 1.6 }; k.add(new Sph(1, 14, 10), (x) => Math.sin(x * 16) > .6 ? col('#ff9a1a') : col('#ffbe2a'), { s: [.39, .276, .165], ...o });
+    for (const q of [-1, 1]) k.add(SPHL, '#ff7a1a', { p: [-.46, q * .12, 0], s: [.18, .11, .06], r: [0, 0, q * -.6], ...o }).add(OCT, '#ffffff', { p: [.2, .06, q * .14], s: [.06, .06, .036], ...o }).add(OCT, '#2a1430', { p: [.215, .06, q * .175], s: [.032, .032, .016] });
+    return k.add(SPHL, '#ff7a1a', { p: [-.02, .27, 0], s: [.165, .09, .035], ...o });
+  },
+  osO() { const k = new Kit(), c = '#ffc21a', o = { glow: 1.6 }; k.add(cylGeo(.09, .09, .5, 8), c, { r: [0, 0, Math.PI / 2], ...o }); for (const x of [-1, 1]) for (const y of [-1, 1]) k.add(SPHL, '#ffd23a', { p: [x * .26, y * .11, 0], s: .14, ...o }); return k; },
+  // Méduse-trampoline : la seule rose, elle fait rebondir
+  meduseO() {
+    const k = new Kit(), o = { glow: 1.6 }; k.add(new Sph(1, 28, 12, 0, TAU, 0, Math.PI * .5), (x, y, z) => Math.sin(Math.atan2(x, z) * 8) > .55 ? col('#ffd0ea') : col('#ff7fc0'), { s: [1.7, 1.15, 1.7], ...o }).add(torGeo(1.6, .16, TAU, 28), '#ffb6de', { r: [Math.PI / 2, 0, 0], glow: 2.2 });
+    for (const q of [-1, 1]) k.ball(.2, '#ffffff', q * .42, .42, 1.46, { s: [1, 1.2, .5], glow: 2.2 }).ball(.1, '#3a1440', q * .4, .4, 1.57, { s: [1, 1.2, .5] });
+    k.add(torGeo(.16, .04, Math.PI, 10), '#3a1440', { p: [0, .2, 1.62], r: [0, 0, Math.PI] });
+    for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; for (let j = 0; j < 7; j++) k.ball(.13 - j * .012, j % 2 ? '#ff9ed0' : '#ffc4e4', Math.cos(a) * (1 - j * .05) + Math.sin(j * 1.1 + i) * .12, -.15 - j * .27, Math.sin(a) * (1 - j * .05), o); } return k;
+  },
+  // Poisson-chat : une vraie tête de chat vexé sur un corps de poisson
+  poissonChat(c) {
+    const k = new Kit(), o = { glow: .9 }, raie = (x, y, z) => Math.sin(z * 9) > .55 ? shade(c, .7) : col(c);
+    k.add(new Sph(1, 24, 18), raie, { p: [0, 0, -.45], s: [.55, .6, 1.05], ...o }).ball(.52, c, 0, .08, .5, { s: [1, .92, .85], ...o }).ball(.2, '#fff6ea', -.12, -.08, .88, o).ball(.2, '#fff6ea', .12, -.08, .88, o).ball(.07, '#ff8fa3', 0, .04, 1.06, o);
+    for (const q of [-1, 1]) {
+      k.add(CONE, c, { p: [q * .3, .6, .42], s: [.18, .4, .13], r: [0, 0, -q * .25], ...o }).ball(.12, '#d8ff5a', q * .21, .2, .88, { s: [1, 1, .5], glow: 2.5 }).ball(.06, '#1c1924', q * .2, .2, .95, { s: [.6, 1.3, .5] }).box(.26, .05, .05, '#3a2230', q * .22, .36, .92, { r: [0, 0, q * .35] });
+      for (const a of [-.1, .1]) k.box(.45, .02, .02, '#ffffff', q * .45, -.05 + a * .5, .86, { r: [0, 0, q * a * 2] });
+      k.ball(.3, shade(c, .8), q * .1, q * .24, -1.65, { s: [.3, 1.25, .8], r: [q * -.6, 0, 0], ...o }).ball(.24, shade(c, .8), q * .62, -.12, -.2, { s: [1.3, .25, .8], r: [0, 0, q * -.5], ...o });
+    }
+    return k;
+  },
+  // Anneau de bulles : il donne de l'élan
+  anneauO() { const k = new Kit(); for (let i = 0; i < 26; i++) { const a = i / 26 * TAU; k.ball(i % 2 ? .24 : .17, i % 2 ? '#ffffff' : '#bdf6ff', Math.cos(a) * 2, Math.sin(a) * 2, i % 3 * .08, { glow: 2.4 }); } return k; },
+  coffreB() {
+    const k = new Kit(), O = '#ffc93a'; k.rbox(2.2, 1.05, 1.5, .12, '#a8323a', 0, .55, 0, { ao: .3, glow: .8 }); for (const x of [-.75, .75]) k.box(.22, 1.09, 1.56, O, x, .55, 0, { glow: 2.2 });
+    for (let i = 0; i < 16; i++) k.ball(.2, i % 3 ? '#ffd23f' : '#fff0a0', Math.sin(i * 2.4) * .8, 1.05 + (i % 4) * .04, Math.cos(i * 1.7) * .45, { glow: 2.5 }); return k;
+  },
+  coffreH() { const k = new Kit(), O = '#ffc93a'; k.add(cylGeo(.75, .75, 2.2, 20), '#b83a42', { p: [0, 0, .75], r: [0, 0, Math.PI / 2], s: [.62, 1, 1], glow: .8 }); for (const x of [-.75, .75]) k.add(cylGeo(.78, .78, .22, 20), O, { p: [x, 0, .75], r: [0, 0, Math.PI / 2], s: [.64, 1, 1], glow: 2.2 }); return k.rbox(.42, .5, .16, .06, O, 0, -.1, 1.54, { glow: 2.4 }).ball(.08, '#4a2030', 0, -.1, 1.63); },
+  // Décor : bleu, mauve et mat
+  corailO(n) {
+    const k = new Kit(), R = seeded(+n + 71), C = ['#5a6fb8', '#7a68b0', '#3f8fae'][n];
+    if (n === '1') { for (let i = 0; i < 20; i++) { const a = (i / 19 - .5) * 2.5, r = 1.6 + R() * .7; for (let j = 1; j < 5; j++) k.add(OCT, mixc(C, '#9a8fd0', j / 5), { p: [Math.sin(a) * r * j / 4, .2 + Math.cos(a) * r * j / 4, Math.sin(j + i) * .05], s: [.17, .26, .09] }); } return k.cyl(.12, .2, .6, C, 0, .2, 0); }
+    if (n === '2') { for (let i = 0; i < 7; i++) { const a = i * 2.4, r = .25 + i * .1, h = 1 + R() * 1.7; k.cyl(.3, .22, h, mixc(C, '#2f6a94', R()), Math.cos(a) * r, h / 2, Math.sin(a) * r, { seg: 9, ao: .4 }).cyl(.2, .2, .04, '#1d4468', Math.cos(a) * r, h, Math.sin(a) * r, { seg: 9 }); } return k; }
+    const br = (x, y, z, a, b, l, r, p) => { const X = x + Math.sin(a) * Math.cos(b) * l, Y = y + Math.cos(a) * l, Z = z + Math.sin(a) * Math.sin(b) * l; for (let i = 0; i <= 3; i++) k.add(ICO, mixc(C, '#8f9fe0', (3 - p) / 3), { p: [lerp(x, X, i / 3), lerp(y, Y, i / 3), lerp(z, Z, i / 3)], s: r * 1.15 }); if (p) for (let i = 0; i < 3; i++) br(X, Y, Z, a + (R() - .5) * 1.3, b + i * 2.1 + R(), l * .74, r * .74, p - 1); };
+    br(0, 0, 0, .1, 0, .95, .24, 2); return k;
+  },
+  algueO() { const k = new Kit(); for (let i = 0; i < 6; i++) { const x = Math.cos(i * 2.2) * .5, z = Math.sin(i * 2.2) * .5, h = 6 + i % 3 * 2; for (let j = 0; j < h; j++) k.add(OCT, mixc('#1f6a78', '#3fa39a', j / h), { p: [x + Math.sin(j * .7 + i) * .16, .15 + j * .36, z], s: [.2 * (1 - j / h * .6), .3, .07], r: [0, i, 0], glow: -1 }); } return k; },
+  rocheO(n) { const k = new Kit(), R = seeded(+n + 33); for (let i = 0; i < 5; i++) k.add(ICO, mixc('#2f5a8c', '#46779f', R()), { p: [(R() - .5) * 2, R() * .7, (R() - .5) * 1.6], s: [.8 + R() * .8, .6 + R() * .9, .8 + R() * .6], r: [R() * 3, R() * 3, 0], flat: true }); return k; },
+  tortueO() { const k = new Kit(), c = '#4f86a8'; k.add(new Sph(1, 20, 12, 0, TAU, 0, Math.PI * .55), (x, y, z) => Math.sin(x * 6) * Math.sin(z * 5) > .25 ? col('#2f5f86') : col('#3f789c'), { s: [1.1, .7, 1.35] }).ball(1, '#8fb8c8', 0, 0, 0, { s: [.95, .2, 1.2] }).ball(.36, c, 0, .1, -1.55); for (const q of [-1, 1]) k.ball(.07, '#152a40', q * .2, .22, -1.8).ball(.5, c, q * 1.35, -.02, -.65, { s: [1.5, .16, .65], r: [0, q * .5, q * -.2] }).ball(.35, c, q * .9, 0, 1.15, { s: [1.1, .16, .7], r: [0, q * -.6, 0] }); return k; },
+  dauphinO() { const k = new Kit(), c = '#5f8fc4', b = '#c4dcec'; k.add(new Sph(1, 22, 16), (x, y) => y < -.12 ? col(b) : col(c), { s: [.52, .58, 1.7] }).ball(.42, c, 0, .02, -1.35, { s: [.95, .9, 1.1] }).add(capGeo(.12, .45), c, { p: [0, -.1, -1.95], r: [Math.PI / 2, 0, 0], s: [1.2, 1, .8] }).ball(.4, c, 0, .62, .25, { s: [.18, .9, .8], r: [.6, 0, 0] }); for (const q of [-1, 1]) k.ball(.06, '#152038', q * .37, .1, -1.55).ball(.42, c, q * .6, -.3, -.5, { s: [1, .16, .55], r: [0, q * .5, q * -.5] }).ball(.42, c, q * .38, .05, 1.85, { s: [1, .14, .6], r: [0, q * -.5, 0] }); return k; },
+  // La baleine, gueule tournée vers Doudou
+  balHaut() {
+    const k = new Kit(), D = new Sph(1, 44, 18, 0, TAU, 0, Math.PI * .5); k.add(D, (x, y, z) => Math.sin(x * 2.1 + 1) * Math.sin(z * 1.3) > .82 ? col('#79a8e0') : col('#3f74c0'), { s: [8, 6.6, 13] }).add(D, '#c8476e', { p: [0, -.05, 0], s: [7.4, 5.9, 12.3], glow: .8 });
+    for (let i = 0; i < 25; i++) { const a = (i / 24 - .5) * 2.7; k.add(capGeo(.27, .8), '#fffaf0', { p: [Math.sin(a) * 7.5, -.45, Math.cos(a) * 12.4], r: [0, a, 0], glow: 1.2 }); }
+    for (const q of [-1, 1]) k.ball(1.25, '#ffffff', q * 5.3, 4.1, 7.6, { s: [.8, 1.1, .8], glow: 1.8 }).ball(.66, '#14203c', q * 5.45, 4.1, 8.5, { s: [.8, 1.1, .6] }).ball(.22, '#ffffff', q * 5.2, 4.6, 9, { glow: 2.5 }).add(capGeo(.2, 1.7), '#234a8c', { p: [q * 5.3, 5.9, 8.1], r: [0, 0, Math.PI / 2 - q * .22] });
+    return k.add(torGeo(.6, .2, TAU, 16), '#2a5698', { p: [0, 6.6, 1], r: [Math.PI / 2, 0, 0] });
+  },
+  balBas() { const k = new Kit(), D = new Sph(1, 44, 16, 0, TAU, Math.PI * .5, Math.PI * .5); k.add(D, (x) => Math.sin(x * 5) > .5 ? col('#a8c8e2') : col('#dcecf6'), { s: [8, 4.8, 13] }).add(D, '#c8476e', { p: [0, .05, 0], s: [7.4, 4.2, 12.3], glow: .8 }); return k.ball(1, '#ff8fae', 0, -1.5, 5.5, { s: [4.4, 1.3, 6.4], glow: 1.4 }).ball(1, '#f07a9c', 0, -.7, 5.5, { s: [.35, .6, 5.6], glow: 1 }); },
+  balCorps() { const k = new Kit(), c = '#3f74c0'; k.ball(1, (x, y, z) => z > -5 ? col('#5a1638') : col(c), 0, .4, -12, { s: [7.9, 6, 12] }).ball(1, c, 0, 2.6, -21, { s: [3, 2.6, 8] }); for (const q of [-1, 1]) k.ball(1, '#356ab4', q * 4.2, 4.6, -29, { s: [5, .7, 2.6], r: [0, q * .5, q * .2] }).ball(1, '#356ab4', q * 9.6, -2, -3, { s: [4.6, .6, 2.4], r: [0, q * .5, q * -.35] }); return k; },
+  masqueO() {
+    const k = new Kit(), J = '#ffd23f'; k.rbox(.68, .3, .14, .1, J, 0, 0, 0, { glow: 1.2 }).rbox(.56, .2, .06, .07, '#8fe9ff', 0, 0, -.07, { glow: 1.8 }); for (const q of [-1, 1]) k.box(.05, .1, .42, '#2a2a4a', q * .35, 0, .2, { r: [0, q * .06, 0] });
+    return k.add(capGeo(.045, .5), '#ff5a5a', { p: [.42, .22, .12], glow: 1.2 }).add(torGeo(.09, .045, Math.PI, 10), '#ff5a5a', { p: [.33, .5, .12], glow: 1.2 });
+  },
+});
+
+// ---------- Ciel, mer et sable ----------
+const uO = { t: U.uTime, d: { value: 0 }, sous: { value: 0 }, nuit: { value: 0 }, fog: { value: new THREE.Color() } };
+const BRUIT = 'float cau(vec2 p,float t){float a=sin(p.x*1.1+t*1.1+sin(p.y*.8+t*.6)*1.7),b=sin(p.y*1.25-t*.9+sin(p.x*.95-t*.4)*1.6);return pow(1.-min(1.,abs(a+b)*.62),3.);}';
+const nuancier = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { value: col(v) }]));
+const cielO = new THREE.Mesh(new THREE.SphereGeometry(280, 40, 28), new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { ...uO, ...nuancier({ h1: '#e6fbff', h2: '#7fd8f5', h3: '#1f8be0', s1: '#8ffbf0', s2: '#1f9fd0', s3: '#0d4f94', n1: '#1b2f86' }) },
+  vertexShader: 'varying vec3 n;void main(){n=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: `varying vec3 n;uniform float t,sous,nuit,d;uniform vec3 h1,h2,h3,s1,s2,s3,n1;
+    void main(){vec3 v=normalize(n);float e=v.y,a=atan(v.x,-v.z);vec3 c=mix(h1,h2,smoothstep(0.,.16,e));c=mix(c,h3,smoothstep(.1,.65,e));
+      float s=dot(v,normalize(vec3(.35,.42,-1.)));c+=vec3(1.,.9,.6)*(smoothstep(.9935,.9955,s)+.3*pow(max(0.,s),60.));
+      float w=sin(a*7.+1.)*.5+sin(a*13.+2.)*.3+sin(a*29.)*.16;c=mix(c,vec3(1.),.85*smoothstep(0.,.03,.075+w*.05-abs(e-.09-w*.02))*step(.0,e));
+      vec3 u=mix(s2,s1,smoothstep(.05,.75,e));u=mix(u,s3,smoothstep(.02,-.5,e));
+      float r=sin(a*11.+sin(t*.25)*2.)*sin(a*23.-t*.35);u+=vec3(.35,.6,.6)*smoothstep(.15,.95,r)*smoothstep(-.15,.55,e)*.5;u=mix(u,n1,nuit);
+      gl_FragColor=vec4(mix(c,u,sous),1.);
+      #include <colorspace_fragment>
+    }`,
+})); cielO.frustumCulled = false; cielO.renderOrder = 1; oceG.add(cielO);
+const eauM = new THREE.Mesh(new THREE.PlaneGeometry(460, 460, 70, 70).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+  side: THREE.DoubleSide, transparent: true, depthWrite: false, fog: false, uniforms: { ...uO, ...nuancier({ c1: '#1f9fdc', c2: '#5fe6e6', h1: '#d8f8ff', s1: '#a8fff4', s2: '#1f9fd0' }) },
+  vertexShader: 'uniform float t,d;varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);vec2 q=vec2(p.x,p.z-d);p.y+=sin(q.x*.35+t*1.6)*.16+sin(q.y*.42+t*1.9+q.x*.2)*.2;w=vec3(q,length(p.xz));gl_Position=projectionMatrix*viewMatrix*p;}',
+  fragmentShader: BRUIT + `uniform float t,sous;uniform vec3 c1,c2,h1,s1,s2;varying vec3 w;
+    void main(){float l=exp(-w.z*.012),k=cau(w.xy*.55,t)*l+cau(w.xy*.17+3.,t*.6)*.35;
+      vec3 a=mix(c1,c2,clamp(k*.9+.15*sin(w.y*.2),0.,1.))+vec3(.55)*smoothstep(.86,1.1,k)*smoothstep(4.,26.,w.z);a=mix(a,h1,smoothstep(70.,220.,w.z));
+      vec3 b=mix(s2,s1,.45+.55*l)+vec3(.6)*k;b=mix(b,s2,smoothstep(40.,150.,w.z));
+      gl_FragColor=vec4(mix(a,b,sous),mix(.86,.5+.4*k,sous));
+      #include <colorspace_fragment>
+    }`,
+})); eauM.position.y = EAU; eauM.frustumCulled = false; eauM.renderOrder = 3; oceG.add(eauM);
+const relief = (x, d) => { const b = Math.max(0, Math.abs(x) - 8); return Math.min(5, b * b * .03) * (.75 + .25 * Math.sin(d * .06 + x * .1)) + Math.sin(x * .5 + d * .21) * .22 + Math.sin(d * .13) * .2; };   // même formule dans le sable
+const sableM = new THREE.Mesh(new THREE.PlaneGeometry(110, 230, 44, 92).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+  fog: false, uniforms: { ...uO, ...nuancier({ c1: '#3f86ac', c2: '#7fb8c4' }) },
+  vertexShader: 'uniform float d;varying vec4 w;void main(){vec4 p=modelMatrix*vec4(position,1.);float x=p.x,e=d-p.z,b=max(0.,abs(x)-8.);float h=min(5.,b*b*.03)*(.75+.25*sin(e*.06+x*.1))+sin(x*.5+e*.21)*.22+sin(e*.13)*.2;p.y+=h;w=vec4(x,e,h,length(p.xz));gl_Position=projectionMatrix*viewMatrix*p;}',
+  fragmentShader: BRUIT + `uniform float t,nuit;uniform vec3 c1,c2,fog;varying vec4 w;
+    void main(){float r=.5+.5*sin(w.y*2.4+sin(w.x*.9+w.y*.2)*1.8);vec3 c=mix(c1,c2,.35+.35*r*exp(-w.w*.03)+w.z*.05);c+=vec3(.42,.55,.5)*cau(w.xy*.42,t)*(1.-nuit)*exp(-w.w*.02);
+      gl_FragColor=vec4(mix(c,fog,smoothstep(18.,125.,w.w)),1.);
+      #include <colorspace_fragment>
+    }`,
+})); sableM.position.set(0, SOL, -100); sableM.frustumCulled = false; oceG.add(sableM);
+
+// ---------- Décor qui défile (instancié) ----------
+const inst = (geo, mat, n, ordre = 0) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.count = 0; m.renderOrder = ordre; oceG.add(m); return m; };
+const ND = 15, decor = ['corailO:0', 'corailO:1', 'corailO:2', 'algueO', 'rocheO:0', 'rocheO:1'].map((n) => ({ m: inst(GEO(n), MAT, ND), p: Array.from({ length: ND }, () => ({})) }));
+const plante = (q, z) => { const c = Math.random() < .5 ? -1 : 1; Object.assign(q, { x: c * (5.6 + Math.random() ** 1.4 * 19), z, s: rnd(.9, 2.1), a: Math.random() * TAU }); };
+function dessineDecor(adv) {
+  for (const { m, p } of decor) { const n = palier < 3 ? p.length >> 1 : p.length; for (let i = 0; i < n; i++) { const q = p[i]; q.z += adv; if (q.z > 10) plante(q, -150 + rnd(-8, 8)); const e = q.s * smooth((q.z + 160) / 30); _e.set(0, q.a, 0); _q.setFromEuler(_e); m.setMatrixAt(i, _m.compose(_p.set(q.x, SOL + relief(q.x, S.d - q.z) - .1, q.z), _q, _s.set(e, e, e))); } m.count = n; m.instanceMatrix.needsUpdate = true; }
+}
+const bulleM = bubble.material.clone(); bulleM.uniforms.t = U.uTime;
+const NBU = 46, bulles = inst(new THREE.IcosahedronGeometry(1, 1), basic({ vertexColors: false, color: '#d8fbff', transparent: true, opacity: .5, depthWrite: false }), NBU, 4), bP = Array.from({ length: NBU }, () => ({}));
+const souffle = (q, z) => Object.assign(q, { x: rnd(-15, 15), y: rnd(SOL, EAU), z, s: rnd(.05, .2), v: rnd(1.5, 3.5) });
+// Tortues et dauphins, au large : du décor vivant
+const amis = [['tortueO', -8.5, 10, .5], ['tortueO', 9.5, 8.5, 1.2], ['dauphinO', -7.5, 0, 0], ['dauphinO', 8, 0, .8], ['dauphinO', 10.5, 0, 1.3]].map(([n, x, y, ph]) => { const m = new THREE.Mesh(GEO(n), MAT); m.scale.setScalar(1.25); oceG.add(m); return { m, n, x, y, ph }; });
+
+// ---------- La grotte ----------
+const [GR0, GR1] = OCE.grotte;
+const grotte = (() => {
+  const g = new THREE.Group(), L = GR1 - GR0, k = new Kit(), R = seeded(12), bosse = (a, z) => 1 + Math.sin(a * 5 + z * .22) * .06 + Math.sin(a * 9 - z * .4) * .05 + Math.sin(z * .13) * .07;
+  // Tube bosselé, plus une falaise à chaque bout
+  const tube = new THREE.CylinderGeometry(1, 1, L, 30, 80, true).rotateX(Math.PI / 2), P = tube.attributes.position, C = [], c = new THREE.Color();
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), a = Math.atan2(y, x), r = bosse(a, z); P.setXYZ(i, x * 9 * r, y * 7.4 * r, z); c.copy(mixc('#2c3f96', '#5a4fb4', .5 + .5 * Math.sin(a * 3 + z * .16))).multiplyScalar(.75 + .3 * Math.sin(a * 7 + z * .5)); C.push(c.r, c.g, c.b); }
+  tube.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); tube.setAttribute('aGlow', new THREE.Float32BufferAttribute(new Float32Array(P.count).fill(.55), 1)); tube.computeVertexNormals(); const m = new THREE.Mesh(tube, MAT2); m.position.set(0, 10, -L / 2); g.add(m);
+  // Cristaux du plafond et des parois : lueur douce, jamais dorée
+  for (let i = 0; i < 90; i++) { const a = -.35 + R() * (Math.PI + .7), z = -6 - R() * (L - 12), r = bosse(a, z + L / 2) * .97, h = .7 + R() * 1.5, t = ['#5fd8ff', '#9a8cff', '#5f9cff'][i % 3]; k.push(Math.cos(a) * 9 * r, 10 + Math.max(-5.6, Math.sin(a) * 7.4 * r), z, 0, 1, 0, a + Math.PI / 2); for (const [x, s, q] of [[0, 1, 0], [.28, .62, .35], [-.26, .7, -.3]]) k.add(new THREE.ConeGeometry(.24, 1.6, 5), t, { p: [x, h * s * .5, 0], s: [s, h * s, s], r: [0, 0, -q], flat: true, glow: 1.5 }); k.pop(); }
+  const cr = new THREE.Mesh(k.geo(), MAT); g.add(cr);
+  for (const z of [0, -L]) { const f = new Kit(), R2 = seeded(5); for (let i = 0; i < 120; i++) { const a = i * 2.39996, r = 9.6 + Math.sqrt(i / 120) * 34; const x = Math.cos(a) * r * 1.1, y = 10 + Math.sin(a) * r * .86, s = 2.6 + r * .1 + R2() * 1.6; if (y > -2) f.add(ICO, mixc(y > EAU ? '#4f7f86' : '#2f5490', '#5a6fae', R2() * .8), { p: [x, y, (R2() - .5) * 2], s: [s, s * .95, 2.4 + R2() * 2], r: [0, 0, R2() * 3], flat: true }); } const w = new THREE.Mesh(f.geo(), MAT); w.position.z = z; g.add(w); }
+  g.traverse((o) => { o.frustumCulled = false; }); oceG.add(g); return g;
+})();
+
+// ---------- La baleine et son ventre ----------
+const bal = (() => { const g = new THREE.Group(), pivot = (n) => { const p = new THREE.Group(), m = new THREE.Mesh(GEO(n), MAT2); p.position.z = -6; m.position.z = 6; p.add(m); g.add(p); return p; }; g.haut = pivot('balHaut'); g.bas = pivot('balBas'); g.add(new THREE.Mesh(GEO('balCorps'), MAT)); g.traverse((o) => { o.frustumCulled = false; }); g.visible = false; oceG.add(g); return g; })();
+const ventre = (() => {
+  const t = new THREE.CylinderGeometry(1, 1, 208, 32, 156, true).rotateX(Math.PI / 2), P = t.attributes.position, C = [], c = new THREE.Color(); for (let i = 0; i < P.count; i++) { const z = P.getZ(i), u = .5 + .5 * Math.cos(z / 8 * TAU), r = 9.5 - u ** 3 * 1.7; P.setXYZ(i, P.getX(i) * r, P.getY(i) * r * .9, z); c.copy(mixc('#a83468', '#f27f9f', u)); C.push(c.r, c.g, c.b); }
+  t.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); t.setAttribute('aGlow', new THREE.Float32BufferAttribute(new Float32Array(P.count).fill(.35), 1)); t.computeVertexNormals(); const g = new THREE.Group(), m = new THREE.Mesh(t, MAT2), f = new THREE.Mesh(DISC, new THREE.MeshBasicMaterial({ color: '#8f2a58', fog: false })); f.position.z = -102; f.scale.setScalar(12); m.add(f); g.tube = m; g.add(m);
+  // Ce qu'elle a avalé d'autre
+  g.objets = ['frigo', 'poubelles', 'coffreB'].map((n, i) => { const o = new THREE.Mesh(GEO(n), MAT); o.ph = i * 2.1; g.add(o); return o; }); g.traverse((o) => { o.frustumCulled = false; }); g.visible = false; oceG.add(g); return g;
+})();
+
+// ---------- Butin ----------
+const NC = 260, poisM = inst(GEO('poissonO'), MAT, NC), osM = inst(GEO('osO'), MAT, NC), haloM = inst(new THREE.CircleGeometry(1, 16), new THREE.MeshBasicMaterial({ color: '#ffe14a', fog: false, transparent: true, opacity: .2, depthWrite: false }), NC, 4);
+const viseM = Array.from({ length: 4 }, () => { const g = new THREE.Group(), mt = new THREE.MeshBasicMaterial({ color: '#5fe6ff', fog: false }); for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(torGeo(1, .05, .95, 10), mt); m.rotation.z = i * TAU / 4; g.add(m); } oceG.add(g); return g; });
+const ronds2 = Array.from({ length: 3 }, () => { const m = new THREE.Mesh(torGeo(1, .09, TAU, 32), new THREE.MeshBasicMaterial({ color: '#ffffff', fog: false, transparent: true, depthWrite: false })); m.rotation.x = Math.PI / 2; m.visible = false; m.t = 1; m.renderOrder = 4; oceG.add(m); return m; }); let nR = 0;
+const ondesO = [0, 1, 2].map(() => { const m = new THREE.Mesh(torGeo(1, .05, TAU, 30), new THREE.MeshBasicMaterial({ color: '#ffffff', fog: false, transparent: true, depthWrite: false })); m.visible = false; m.renderOrder = 4; oceG.add(m); return { m, t: 1 }; });
+let masque = null;
+
+// ---------- Nage : la même physique trace la piste et porte Doudou ----------
+function nage(s, tenu, dt, haut = OCE.haut, bas = BAS) {
+  if (s.y < EAU) { const c = tenu ? -17 : 22, a = (tenu ? 66 : 46) * dt; s.vy += clamp(c - s.vy, -a, a); } else s.vy -= (tenu ? 58 : 30) * dt;
+  s.y += s.vy * dt; if (s.y < bas) { s.y = bas; s.vy = Math.max(0, s.vy); } if (s.y > haut) { s.y = haut; s.vy = Math.min(0, s.vy); }
+}
+// Plafond : il descend en douceur pour entrer dans la grotte et dans la gueule de la baleine
+const plafond = (d) => { const e = smooth((d - GR0 + 85) / 65) * (1 - smooth((d - GR1 - 4) / 14)), b = smooth((d - OCE.baleine + 90) / 70); return lerp(lerp(OCE.haut, 13, e), 12.5, b); };
+
+// ---------- Déroulé ----------
+let S = null; const bAct = { x: 0, y: 0 };
+const ajoute = (o) => { S.objets.push(o); return o; };
+const butin = (x, y, d, or, plus = {}) => S.croqs.push({ x, y, d, or, vx: 0, vy: 0, a: Math.random() * TAU, t: 0, ...plus });
+function objet(type, nom, x, y, d, s = 1, mat = MAT) { const m = new THREE.Mesh(GEO(nom), mat); m.frustumCulled = false; oceG.add(m); return ajoute({ type, m, x, y, d, s, ph: Math.random() * TAU }); }
+const CHATS = ['#f2923c', '#9a94b8', '#fff0dc'];
+function preparer() {
+  if (S) for (const o of S.objets) oceG.remove(o.m);
+  S = { t: 0, d: -52, x: 0, y: 27, vy: 0, tx: 0, vx: 0, objets: [], croqs: [], piste: [], boost: 0, ouaf: 0, tenu: false, main: -9, cote: -9, phase: 'arrivee', p: 0, serie: 0, dans: false, tour: 0, vues: {} };
+  // Piste idéale : plongeon, remontée, bond, avec trois méduses aux points de chute
+  const s = { y: 27, vy: 0 }, mer = [120, 290, 470], chats = [70, 215, 385, 545, 985], bancs = [100, 255, 430, 575, 1000], anneaux = [175, 350, 520, 1020]; let g = 8, plonge = true, prec = 0, cof = 0, saut = false;
+  const px = (d) => { const e = smooth((d - GR0) / 30) * (1 - smooth((d - GR1 + 20) / 30)), b = 1 - smooth((d - OCE.baleine + 80) / 60), c = Math.sin((d - GR0 - 34) / 34 * Math.PI + Math.PI / 2) * 2.5; return lerp(Math.sin(d * .021) * 2.2 + Math.sin(d * .047 + 1) * 1.1, c, e) * b; };
+  for (let d = 0; d < OCE.baleine; d += .5) {
+    const av = s.y, h = plafond(d), dedans = d > GR0 - 40 && d < GR1;
+    if (dedans) { const c = 8.6 + Math.cos((d - GR0 - 34) / 34 * TAU) * -1.7; s.vy = 0; s.y = damp(s.y, c, 3, .5 / OCE.v); }
+    else { if (s.y > EAU) plonge = true; else if (s.y < g) { if (plonge) g = rnd(6.8, 9.5); plonge = false; } nage(s, plonge && (s.y < EAU ? true : s.vy < -9), .5 / OCE.v, h); }
+    if (av >= EAU && s.y < EAU && mer.length && d > mer[0]) { mer.shift(); objet('meduse', 'meduseO', px(d), EAU - .7, d, 1); s.y = EAU; s.vy = 27; }
+    const x = px(d); S.piste.push({ x, y: s.y }); if (d < 14) continue;
+    const eau = s.y < EAU - .3;
+    if (eau && !dedans && bancs.length && d > bancs[0]) { bancs.shift(); for (let i = 0; i < 20; i++) { const a = i * 2.4, r = Math.sqrt(i / 20) * 2.5; butin(x + Math.cos(a) * r, clamp(s.y + Math.sin(a) * r * .8, SOL + 1.4, EAU - .8), d + 6 + (i * 7 % 20) * .6, false, { banc: 1 }); } prec = d + 14; saut = true; }
+    if (eau && !dedans && chats.length && d > chats[0]) { chats.shift(); objet('chat', 'poissonChat:' + CHATS[chats.length % 3], clamp(x + (x > 0 ? -2.6 : 2.6), -3.6, 3.6), clamp(s.y, 7.5, 13.5), d, 1.15); }
+    if (eau && s.y < 12.5 && !dedans && anneaux.length && d > anneaux[0]) { anneaux.shift(); objet('anneau', 'anneauO', x, s.y, d); }
+    if (d - prec >= (eau ? 3 : 3.2)) { prec = d; if (!eau || dedans || Math.sin(d * .11) > -.55) butin(x, s.y, d, !eau); }
+  }
+  for (let d = GR0 + 34, i = 0; d < GR1 - 20; d += 34, i++) { const o = objet('coffre', 'coffreB', px(d) * 1.02, SOL + .15, d, 1.05); o.haut = new THREE.Mesh(GEO('coffreH'), MAT); o.haut.position.set(0, 1.1, -.75); o.haut.frustumCulled = false; o.m.add(o.haut); }
+  for (const { p } of decor) for (const q of p) plante(q, rnd(-150, 8)); bP.forEach((q) => souffle(q, rnd(-70, 4))); for (const m of ronds2) { m.t = 1; m.visible = false; } bal.visible = ventre.visible = false;
+}
+const aide = (k, txt, ms = 3000) => { if (S.vues[k] || (SAVE.vu.ocean || 0) > 2) return; S.vues[k] = 1; hint(txt, ms); };
+const gagne = (n) => { const v = n * 5; G.score += v; return v; };
+const piste = (d) => S.piste[clamp(Math.round(d * 2), 0, S.piste.length - 1)];
+
+function lancer() {
+  preparer(); prelude(S); document.body.classList.add('ocean'); lapins.forEach((g) => { g.masque.visible = true; });
+  const c = COATS[SAVE.coat] || {}, r = c.race, F = r === 'bichon', T = r === 'teckel'; if (!masque) masque = new THREE.Mesh(GEO('masqueO'), MAT); masque.visible = true; masque.position.set(0, F ? .4 : T ? .36 : .39, F ? -.57 : T ? -.41 : -.48); masque.scale.setScalar(T ? .86 : 1); dog.head.add(masque);
+}
+const sonVoile = (sous) => { const a = AU.ctx; if (!a) return; if (!S.filtre) { S.filtre = a.createBiquadFilter(); S.filtre.type = 'lowpass'; S.filtre.frequency.value = 16000; AU.mus.disconnect(); AU.mus.connect(S.filtre).connect(AU.master); } S.filtre.frequency.setTargetAtTime(sous ? 900 : 16000, a.currentTime, .06); };   // sous l'eau, la musique s'étouffe
+const teinte = (c) => { $('blanc').style.background = c; };
+function versOcean() {
+  cacheMonde(); G.state = 'espace'; S.phase = 'arrivee'; S.p = 0; oceG.visible = true; voile(1); FL.saut = 40; AU.root = 2; AU.minor = false; U.uBend.value.set(0, 0, 0); cam.p.set(5, 28, -8); cam.l.set(0, 27, 0);
+}
+function quitter() {
+  rendMonde(); oceG.visible = false; cacheLapins(); lapins.forEach((g) => { g.masque.visible = false; }); masque?.removeFromParent(); voile(0); teinte(''); document.body.classList.remove('ocean');
+  if (S.filtre) { AU.mus.disconnect(); AU.mus.connect(AU.master); S.filtre = null; } for (const o of S.objets) oceG.remove(o.m); S.objets = []; S.croqs = [];
+}
+
+// ---------- Actions ----------
+function aboieOcean() {
+  if (!S || S.phase !== 'vol' && S.phase !== 'ventre' || S.ouaf > 0) return; S.ouaf = OCE.ouaf; G.barkA = .35; AU.play('ouaf', 1); buzz(20); ondesO.forEach((o, i) => { o.t = -i * .09; });
+  for (const o of S.objets) if (!o.mort && !o.pris && o.d - S.d < 46 && o.d - S.d > -1) { if (o.type === 'coffre') ouvre(o); else if (o.type === 'chat') filer(o); }
+}
+function pluie(x, y, d, n, or, r = 1) { for (let i = 0; i < n; i++) { const a = i / n * TAU; butin(x, y, d, or(i), { vx: Math.cos(a) * rnd(3, 7) * r, vy: Math.sin(a) * rnd(3, 7) * r + 2, suit: .3 + i * .03 }); } }
+function ouvre(o) { o.pris = .001; AU.play('achat'); buzz(25); toast('Trésor ! +' + gagne(80), 'bonus'); burst(o.x, SOL + 1.6, S.d - o.d, 14, ['#ffd23f', '#fff0a0', '#ffffff'], { v: 6, s: .16, L: .8, g: 3 }); pluie(o.x, SOL + 1.8, Math.max(o.d, S.d + 7), 9, (i) => i % 3 === 0); }
+function filer(o) { o.fuite = .001; AU.play('chat'); toast('Miaou ! +' + gagne(80), 'frole'); pluie(o.x, o.y, Math.max(o.d, S.d + 7), 8, (i) => i % 4 === 0); }
+function plouf(v) { AU.play('plouf'); const n = Math.min(26, 8 + Math.abs(v)); burst(S.x, EAU + .1, 0, n, ['#ffffff', '#c8f8ff', '#8fe8f5'], { v: 4.5, s: .17, L: .8, g: 13, up: Math.min(9, Math.abs(v) * .42) }); const r = ronds2[nR = (nR + 1) % 3]; r.t = 0; r.x = S.x; r.z = 0; buzz(12); }
+function prend(c) {
+  c.mort = true; const v = c.or ? OCE.os : 1; G.reste += v * OCE.part * MD().os * G.coef; const w = Math.floor(G.reste + 1e-6); G.reste -= w; G.os += w; gagne(11 * v); S.serie++; AU.play('os', S.serie);
+  burst(c.x, c.y, S.d - c.d, 3, c.or ? ['#ffd23f', '#ffffff'] : ['#ffb060', '#ffffff'], { v: 2.6, s: .09, L: .35, g: 0, up: 0 });
+}
+function touche(o) {
+  if (o.type === 'coffre') { ouvre(o); return; } if (o.type === 'chat') { filer(o); return; }
+  if (o.type === 'meduse') { o.pris = .001; S.y = Math.max(S.y, EAU); S.vy = 27; S.tour = 1; S.dans = false; AU.play('boing'); AU.play('lance'); buzz(35); plouf(20); toast('Boing ! +' + gagne(100), 'bonus'); return; }
+  if (o.type === 'anneau') { o.pris = .001; S.boost = 1.3; gagne(40); AU.play('lettre'); buzz(15); burst(o.x, o.y, 0, 14, ['#ffffff', '#bdf6ff'], { v: 7, s: .13, L: .5, g: -3, up: 0 }); }
+}
+function entreVentre() {
+  S.phase = 'ventre'; S.p = 0; S.v0 = S.d; S.vy = 0; teinte('#6a1b45'); AU.play('miam'); toast('Gloups ! +' + fmt(gagne(1500)), 'super'); buzz([60, 40, 100]); for (const o of S.objets) oceG.remove(o.m); S.objets = []; S.croqs = [];
+  const n = Math.floor(OCE.v * (OCE.ventre - 1.1) / 2.5); for (let i = 0; i < n; i++) for (const q of [0, 1]) { const a = i * .3 + q * Math.PI, r = 2.6 + Math.sin(i * .2) * .8; butin(Math.cos(a) * r, 12 + Math.sin(a) * r * .85, S.d + 16 + i * 2.5, (i + q) % 2 === 0); }
+}
+
+// ---------- Boucle du niveau ----------
+let nHudO = 0;
+function tickOcean(dt) {
+  U.uTime.value += dt; const t = U.uTime.value, port = camera.aspect < .8, p = S.p += dt; S.t += dt; const arr = S.phase === 'arrivee', vol = S.phase === 'vol', ven = S.phase === 'ventre', atc = S.phase === 'atchoum', joue = vol || ven;
+  S.boost = Math.max(0, S.boost - dt); S.ouaf = Math.max(0, S.ouaf - dt); G.barkA = Math.max(0, G.barkA - dt); S.tour = Math.max(0, S.tour - dt * 1.1);
+  S.v = damp(S.v ?? OCE.v, OCE.v * (atc ? .15 : S.boost > 0 ? 1.45 : 1), 4, dt); const adv = S.v * dt; S.d += adv; if (joue) G.score += adv * 5; uO.d.value = S.d;
+  if (arr && S.d >= 0) { S.phase = 'vol'; S.p = 0; S.vy = 0; show('hud', true); toast('L\'Os-céan', 'monde'); AU.play('lance'); aide('nage', coarse ? 'Appuie pour plonger, relâche pour bondir' : 'Flèche bas pour plonger, relâche pour bondir', 4200); }
+  // Pilotage : sans rien toucher, Doudou suit la piste toute seule
+  const T = S.touches || {}, L = OCE.lim, seul = S.t - S.main > OCE.auto && !S.tenu, P = piste(S.d + 5), P2 = piste(S.d + S.v * .1); let tenu = S.tenu || !!T.b, x0 = S.x, y0 = S.y;
+  if (joue) {
+    S.tx += ((T.d ? 1 : 0) - (T.g ? 1 : 0)) * 10 * dt; if (T.d || T.g) S.cote = S.t; if (vol && S.t - S.cote > 1.6) S.tx = damp(S.tx, P.x, 2.6, dt); S.tx = clamp(S.tx, -L, L);
+    if (seul && !T.b && S.t - (S.bas ?? -9) > OCE.auto) tenu = ven ? Math.sin(p * 3) > .2 : S.y > EAU ? S.vy < -9 && P2.y < EAU + 3 : P2.y < S.y - .15 || (S.vy > 0 && P2.y < S.y + .2);
+    if (T.b) S.bas = S.t;
+    const o = { y: S.y, vy: S.vy }; if (ven) { S.vy += clamp((tenu ? -9 : 9) - S.vy, -40 * dt, 40 * dt); S.y = clamp(S.y + S.vy * dt, 8.6, 15.4); } else { nage(o, tenu, dt, plafond(S.d)); S.y = o.y; S.vy = o.vy; }
+    if (vol) { const d = S.y < EAU; if (d !== S.dans) { S.dans = d; if (S.t > .2) plouf(S.vy); if (!d && S.vy > 15) { S.sauts = (S.sauts || 0) + 1; if (S.sauts % 3 === 0) S.tour = 1; } } }
+  }
+  S.x = damp(S.x, arr ? 0 : S.tx, 14, dt); S.vx = damp(S.vx, (S.x - x0) / dt, 12, dt); if (vol && S.d > OCE.baleine - 5) { entreVentre(); return; }
+  // Doudou : elle pédale dans l'eau, elle vole dans les airs
+  const R = dog.root, sous = S.y < EAU && !atc; let Y = S.y; if (atc) Y = 15 + smooth(p / 1.5) * 19; poseDog(dog, arr || atc ? 'run' : sous || ven ? (tenu ? 'fly' : 'run') : 'fly', t, dt, 9, 0, 0); R.visible = !atc || p > .12;
+  R.position.set(S.x, Y - .8, 0); const nez = joue ? clamp(S.vy * .042, -.75, .8) : .1; S.nez = damp(S.nez || 0, nez, 12, dt); R.rotation.set(S.nez + (atc ? p * 7 : 0) - (S.tour > 0 && !sous ? smooth(1 - S.tour) * TAU : 0), clamp(-S.vx * .045, -.6, .6), clamp(-S.vx * .05, -.7, .7)); if (G.barkA > 0) dog.head.rotation.x += Math.sin(G.barkA / .35 * Math.PI) * .5;
+  if (arr) { voile(1 - smooth(p / .5)); placeLapins(t, 1, R.position, 12); if (p < .1) S.y = 27; } else if (vol && p < 1.2) placeLapins(t, Math.max(.001, 1 - p / .8), { x: S.x, y: 27 - .8 + p * 6, z: p * 8 }, 12); else if (vol) cacheLapins();
+  if (vol && S.d > OCE.baleine - 165) { bal.visible = true; if (!S.vues.bal) { S.vues.bal = 1; toast('Oh ! Une baleine !', 'super'); AU.play('aspire'); } }
+  if (bal.visible) {
+    const z = atc ? -15 : S.d - OCE.baleine - 12, o = atc ? .55 - smooth(p / .8) * .4 : lerp(.1, .5, smooth((z + 130) / 70)); bal.position.set(0, 12.4 + Math.sin(t * 1.3) * .3, z); bal.haut.rotation.x = -o * .8; bal.bas.rotation.x = o * .55; if (atc) bal.scale.setScalar(1 + Math.sin(Math.min(1, p * 2) * Math.PI) * .08); else bal.scale.setScalar(1);
+    if (Math.random() < dt * 30) burst(rnd(-.5, .5), 19.6, z + 1, 1, ['#ffffff', '#c8f8ff'], { v: 1.6, s: .3, L: 1, g: 12, up: 11 });
+  }
+  if (ven) {
+    voile(p < .55 ? 1 - smooth((p - .2) / .35) : smooth((p - OCE.ventre + .2) / .2)); ventre.visible = p > .1; bal.visible = false; ventre.tube.position.set(0, 12, -92 + S.d % 8); if (p > OCE.ventre - 1.5) { const k = (p - OCE.ventre + 1.5) / 1.5; G.shake = Math.max(G.shake, .05 + k * .1); ventre.scale.set(1 + Math.sin(p * 24) * .03 * k, 1 + Math.cos(p * 24) * .03 * k, 1); if (!S.vues.a) { S.vues.a = 1; toast('A… a… a…', 'bonus'); AU.play('aspire'); } }
+    ventre.objets.forEach((o, i) => { const z = ((S.d * .8 + i * 40) % 120) - 112; o.position.set((i % 2 ? 1 : -1) * 5.6, 9.5 + Math.sin(t + o.ph) * 1.4 + i, z); o.rotation.set(t * .5 + o.ph, t * .7, Math.sin(t) * .5); });
+    if (!S.vues.v && p > .7) { S.vues.v = 1; toast('Le ventre de la baleine', 'monde'); }
+    if (p > OCE.ventre) { S.phase = 'atchoum'; S.p = 0; teinte(''); ventre.visible = false; ventre.scale.setScalar(1); bal.visible = true; S.croqs = []; S.x = S.tx = 0; toast('ATCHOUM !', 'super'); AU.play('boum'); AU.play('plouf'); AU.play('ouaf', 1); buzz([120, 40, 80]); G.shake = .7; cam.p.set(port ? 9 : 10, 21, port ? 22 : 15); cam.l.set(0, 17, -8); for (let i = 0; i < 3; i++) burst(0, 15, -2, 30, ['#ffffff', '#c8f8ff', '#ffd23f'], { v: 9, s: .3, L: 1.4, g: 12, up: 13 }); return; }
+  }
+  if (atc) { voile(p < .25 ? 1 - p / .25 : smooth((p - 2) / .4)); if (p > .9) placeLapins(t, clamp((p - .9) / .6, .001, 1), R.position, 10); if (p > 2.45) { quitter(); retourPiste(S, 'Butin de l\'Os-céan', 'ocean'); return; } }
+
+  // Objets
+  const r2 = (a, b) => (a - S.x) ** 2 + (b - S.y) ** 2;
+  for (const o of S.objets) {
+    if (o.mort) continue; const z = S.d - o.d; if (z > 12) { o.mort = true; oceG.remove(o.m); continue; } o.m.visible = z > -140; if (!o.m.visible) continue; const e = o.s * smooth((z + 140) / 30);
+    if (o.fuite) { const f = o.fuite += dt; o.d += adv; o.m.position.x += (o.x < 0 ? -1 : 1) * f * 14; o.m.position.y += f * 6; o.m.rotation.set(f * 8, f * 6, f * 10); if (f > 1.3) { o.mort = true; oceG.remove(o.m); } continue; }
+    if (o.pris) o.pris += dt; o.m.position.set(o.x, o.y + (o.type === 'coffre' ? 0 : Math.sin(t * 1.8 + o.ph) * .18), z); o.m.scale.setScalar(e);
+    if (o.type === 'meduse') { const b = o.pris ? Math.sin(o.pris * 22) * .35 * Math.exp(-o.pris * 4) : Math.sin(t * 3.2 + o.ph) * .07; o.m.scale.set(e * (1 + b), e * (1 - b), e * (1 + b)); }
+    else if (o.type === 'anneau') { o.m.rotation.z = t * .7; if (o.pris) o.m.scale.setScalar(e * (1 + o.pris * 3)); if (o.pris > .5) { o.mort = true; oceG.remove(o.m); continue; } }
+    else if (o.type === 'chat') o.m.rotation.set(0, Math.sin(t * 5 + o.ph) * .16, Math.sin(t * 1.3 + o.ph) * .12); else if (o.type === 'coffre') { o.haut.rotation.x = o.pris ? -1.9 * smooth(o.pris * 4) : Math.min(0, Math.sin(t * 7 + o.ph)) * .16; }
+    if (!vol || o.pris) continue; const R0 = { meduse: 2.7, anneau: 2.2, chat: 1.9, coffre: 0 }[o.type]; if (z > -adv - .9 && z < 1.4 && (o.type === 'coffre' ? !seul && Math.abs(o.x - S.x) < 3 : r2(o.x, o.y) < R0 * R0)) touche(o);
+    if (z > -46 && z < -10 && o.type === 'coffre') aide('coffre', coarse ? 'Viseur bleu : touche vite l\'écran pour aboyer' : 'Viseur bleu : Espace pour aboyer'); if (z > -46 && z < -14 && o.type === 'meduse') aide('meduse', 'Saute sur les méduses roses');
+  }
+  let nv = 0; if (vol && S.ouaf <= 0) for (const o of S.objets) if (nv < 4 && !o.mort && !o.pris && !o.fuite && (o.type === 'coffre' || o.type === 'chat') && o.d - S.d < 44 && o.d - S.d > 2) { const g = viseM[nv++]; g.position.set(o.x, o.y + (o.type === 'coffre' ? .9 : 0), S.d - o.d); g.rotation.z = t * 1.6; g.scale.setScalar(1.9 + Math.sin(t * 9) * .15); } viseM.forEach((g, i) => { g.visible = i < nv; });
+  // Butin : poissons-croquettes sous l'eau, os dorés dans les airs et le ventre
+  let a = 0, b = 0, h = 0; const aim = ven ? 60 : (seul ? 1.9 : OCE.aimant) ** 2;
+  for (const c of S.croqs) {
+    if (c.mort) continue; c.t += dt; let z = S.d - c.d; if (z > 5) { c.mort = true; continue; } if (z < -130) continue;
+    if (c.suit !== undefined) { if (c.t > c.suit) { const k = 1 - Math.exp(-(5 + (c.t - c.suit) * 14) * dt); c.x = lerp(c.x, S.x, k); c.y = lerp(c.y, S.y, k); c.d = lerp(c.d, S.d, k); } else { c.x += c.vx * dt; c.y += c.vy * dt; c.d += adv; } }
+    else if (joue && z > (ven ? -11 : -8) && r2(c.x, c.y) < aim) { const k = 1 - Math.exp(-(ven ? 7 : 13) * dt); c.x = lerp(c.x, S.x, k); c.y = lerp(c.y, S.y, k); }
+    z = S.d - c.d; const r = r2(c.x, c.y); if (z > -1 - adv && z < 3 && (r < 1.3 || joue && z > -.3 && r < aim)) { prend(c); continue; } if (h >= NC) continue;
+    const s = (c.or ? 1.85 : 1.6) * Math.min(1, (z + 130) / 20), X = c.x + (c.banc ? Math.sin(t * 2 + c.a) * .2 : 0), Yc = c.y + Math.sin(t * 2.6 + c.a) * .1; if (c.or) _e.set(0, t * 2.6 + c.a, .5); else _e.set(0, .55 + Math.sin(t * 7 + c.a) * .3, 0); _q.setFromEuler(_e);
+    (c.or ? osM : poisM).setMatrixAt(c.or ? b++ : a++, _m.compose(_p.set(X, Yc, z), _q, _s.set(s, s, s))); haloM.setMatrixAt(h++, _m.compose(_p.set(X, Yc, z - .3), _q.identity(), _s.set(s * .42, s * .42, 1)));
+  }
+  poisM.count = a; osM.count = b; haloM.count = h; for (const m of [poisM, osM, haloM]) m.instanceMatrix.needsUpdate = true; if (S.croqs.length > 260) S.croqs = S.croqs.filter((c) => !c.mort);
+
+  // Caméra
+  const k = 1 - Math.exp(-(arr ? 4 : 9) * dt);
+  if (arr) camE(port ? 4 : 5, 27.5, port ? -7 : -6, 0, 27.2, 0, port ? 60 : 50, k); else if (atc) camE(port ? 7 : 9, 20 + smooth(p / 1.5) * 8, port ? 22 : 15, 0, 15 + smooth(p / 1.5) * 13, -5, port ? 70 : 60, k);
+  else { S.cy = damp(S.cy ?? S.y, S.y, S.y > EAU ? 5 : 7, dt); const cy = ven ? 12 + (S.y - 12) * .6 : S.cy; camE(S.x * .62, clamp(cy + 1.7, SOL + 2.8, 40), port ? 9.6 : 8.4, S.x * .74, cy + .1 + S.vy * .03, -12, (port ? 72 : 64) + (S.boost > 0 ? 12 : 0), k); camera.rotateZ(clamp(-S.vx * .006, -.09, .09)); }
+  // Ambiance : au-dessus, sous l'eau, dans la grotte ou dans la baleine
+  const dessous = camera.position.y < EAU, gr = smooth((S.d - GR0 + 14) / 26) * (1 - smooth((S.d - GR1 + 26) / 26)), F = scene.fog; if (dessous !== S.oreille) { S.oreille = dessous; sonVoile(dessous); }
+  uO.sous.value = dessous ? 1 : 0; uO.nuit.value = gr; uO.fog.value.copy(dessous ? mixc('#1f9fd0', '#1b2f86', gr) : col('#8fe0ee')); F.color.copy(ven ? col('#8f2a58') : dessous ? uO.fog.value : col('#d8f8ff')); F.near = ven ? 30 : dessous ? 22 : 70; F.far = ven ? 120 : dessous ? 135 : 240;
+  sun.color.set(ven ? '#ffd0d8' : '#fff6da'); sun.intensity = ven ? 1.7 : dessous ? lerp(2, 1.3, gr) : 2.8; hemi.color.set(ven ? '#ffc4d4' : dessous ? '#c4fbff' : '#eafcff'); hemi.groundColor.set(ven ? '#a83a68' : dessous ? '#2f6fb0' : '#5fb8c8'); hemi.intensity = lerp(1.95, 1.6, gr); U.uRim.value.set(ven ? '#ff9ab8' : '#8ff0ff'); U.uGlow.value = .3 + gr * .5; sun.position.set(6, S.y + 16, 8); sun.target.position.set(0, S.y, -4); sun.target.updateMatrixWorld();
+  cielO.visible = eauM.visible = sableM.visible = !ven; eauM.visible &&= gr < .5; cielO.position.copy(camera.position); const vuG = S.d > GR0 - 190 && S.d < GR1 + 14 && !ven; grotte.visible = vuG; grotte.position.z = S.d - GR0;
+  for (const d of decor) d.m.visible = !ven && gr < .9; if (!ven) dessineDecor(adv); for (const o of amis) { o.m.visible = !ven && !vuG && !atc; if (!o.m.visible) continue; if (o.n === 'tortueO') { o.m.position.set(o.x + Math.sin(t * .4 + o.ph) * 1.5, o.y + Math.sin(t * .7 + o.ph) * 1.2, -20 - o.ph * 8 + Math.sin(t * .3 + o.ph) * 6); o.m.rotation.set(Math.sin(t * .7) * .15, Math.sin(t * .4) * .3, Math.sin(t * 2.4 + o.ph) * .12); } else { const w = t * 2.1 - o.ph, y = Math.sin(w); o.m.position.set(o.x, EAU - 1.6 + y * 4.4, -17 - o.ph * 5); o.m.rotation.set(Math.cos(w) * .75, 0, 0); } }
+  _q.identity(); let nb = 0; if (dessous || ven) for (const q of bP) { q.z += adv; q.y += q.v * dt; if (q.z > 5 || q.y > EAU - .2) souffle(q, rnd(-70, -20)); bulles.setMatrixAt(nb++, _m.compose(_p.set(q.x + Math.sin(t * 3 + q.v * 9) * .15, q.y, q.z), _q, _s.set(q.s, q.s, q.s))); } bulles.count = nb; bulles.instanceMatrix.needsUpdate = true;
+  if (joue && sous && Math.random() < dt * (S.boost > 0 ? 40 : 14)) burst(S.x + rnd(-.3, .3), S.y - .2, .9, 1, ['#d8fbff', '#ffffff'], { v: .7, s: .08, L: .7, g: -4, up: 0 });
+  for (const r of ronds2) { if (r.t >= 1) { r.visible = false; continue; } r.t += dt * 1.4; r.z += adv; r.visible = true; r.position.set(r.x, EAU + .12, r.z); r.scale.set(.6 + r.t * 4, .6 + r.t * 4, 1); r.material.opacity = 1 - Math.min(1, r.t); }
+  ondesO.forEach((o) => { if (o.t >= 1) { o.m.visible = false; return; } o.t += dt * 2.2; const q = Math.max(0, o.t); o.m.visible = q > 0; o.m.position.set(S.x, S.y, -1 - q * 22); o.m.scale.setScalar(.4 + q * 4.2); o.m.material.opacity = .85 * (1 - q); });
+  for (const q of pP) if (q.z > 3.5 && !atc) q.l = 0; updateParts(dt, adv * (atc ? 0 : .5));
+  if (!$('hud').hidden && ++nHudO % Q.hud === 0) { set($('score'), fmt(G.score)); set($('nos'), fmt(G.os)); set($('mult'), '×5'); $('medaille').style.setProperty('--p', 1); const e = $('b-ouaf'); e.style.setProperty('--p', (1 - S.ouaf / OCE.ouaf).toFixed(3)); e.classList.toggle('pret', S.ouaf <= 0); e.classList.toggle('montre', nv > 0); $('proche').hidden = true; }
+}
+
+// ---------- Commandes ----------
+let doigt = null; const moi = { lancer, scene: (dt, t) => sceneEnvol(S, dt, t, versOcean), tick: tickOcean, aboie: aboieOcean, quitter, get etat() { return S; } };
+const lache = () => { doigt = null; if (S) { S.tenu = false; S.main = S.t; } };
+$('jeu').addEventListener('pointerdown', (e) => { if (esp !== moi) return; if (G.state === 'envol' && S.p > 1.8) { versOcean(); return; } if (G.state === 'espace') { doigt = { id: e.pointerId, x: e.clientX, x0: e.clientX, y0: e.clientY, t: performance.now(), m: 0 }; S.tenu = true; S.main = S.t; } });
+addEventListener('pointermove', (e) => { if (!doigt || e.pointerId !== doigt.id || esp !== moi || G.state !== 'espace') return; const dx = e.clientX - doigt.x; doigt.x = e.clientX; doigt.m = Math.max(doigt.m, Math.hypot(e.clientX - doigt.x0, e.clientY - doigt.y0)); if (Math.abs(e.clientX - doigt.x0) > 10) { S.cote = S.t; S.tx = clamp(S.tx + dx * 19 / Math.max(520, innerHeight), -OCE.lim, OCE.lim); } });
+addEventListener('pointerup', (e) => { if (doigt && e.pointerId === doigt.id) { if (doigt.m < 12 && performance.now() - doigt.t < 190) aboieOcean(); lache(); } }); addEventListener('pointercancel', () => { if (doigt) lache(); }); addEventListener('blur', () => { if (S) S.touches = {}; if (doigt) lache(); });
+const TOUCHES = { ArrowLeft: 'g', KeyQ: 'g', KeyA: 'g', ArrowRight: 'd', KeyD: 'd', ArrowDown: 'b', KeyS: 'b' };
+for (const n of ['keydown', 'keyup']) addEventListener(n, (e) => { if (G.state !== 'espace' || esp !== moi) return; const c = TOUCHES[e.code]; if (c) { (S.touches ||= {})[c] = n === 'keydown'; if (c === 'b') S.main = S.t; e.preventDefault(); } else if (n === 'keydown' && !e.repeat && ['Space', 'Enter', 'KeyB'].includes(e.code)) { aboieOcean(); e.preventDefault(); } });
+return moi;
 }
 
 // =====================================================================
