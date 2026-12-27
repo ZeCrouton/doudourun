@@ -77,7 +77,6 @@ svg{display:block;width:1em;height:1em;fill:currentColor}
 #lettres{display:flex;justify-content:center;gap:5px;margin-top:12px;font-size:21px}
 #lettres span{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgba(36,26,77,.38);color:rgba(255,255,255,.65);transition:transform .25s cubic-bezier(.3,2.2,.5,1)}
 #lettres .on{background:var(--or);color:var(--encre);transform:scale(1.12)}#lettres.plein .on{background:var(--balle)}
-#lettres.long{gap:3px;font-size:16px}#lettres.long span{width:25px;height:25px}
 #poursuite{--g:.8;--cp:var(--balle);position:relative;width:min(290px,88%);height:32px;margin:12px auto 0}
 #poursuite::before{content:"";position:absolute;inset:9px 14px;border-radius:7px;background:linear-gradient(90deg,var(--cp),var(--cp)) no-repeat 4px 50%/calc((100% - 8px)*(1 - var(--g))) 6px,var(--encre)}
 #poursuite svg{position:absolute;top:-3px;width:38px;height:38px;filter:drop-shadow(0 2px 0 var(--encre))}#poursuite .dd{right:-5px}#poursuite .mo{left:calc((100% - 66px)*(1 - var(--g)))}
@@ -155,7 +154,7 @@ svg{display:block;width:1em;height:1em;fill:currentColor}
   </div>
   <div class="centre">
   <div id="energie" role="img" aria-label="Énergie de Doudou"><svg><use href="#i-super"/></svg><div><i></i></div></div>
-  <div id="lettres" aria-hidden="true"></div>
+  <div id="lettres" aria-hidden="true"><span>D</span><span>O</span><span>U</span><span>D</span><span>O</span><span>U</span></div>
   <div id="proche" role="img" aria-label="Distance de la comète-saucisse" hidden><i></i></div>
   <div id="plumes" role="img" aria-label="Plumes de Micky" hidden><i></i><i></i><i></i><i></i><i></i></div>
   <div id="poursuite" role="img" aria-label="Distance du molosse" hidden><svg class="dd"><use href="#i-doudou"/></svg><svg class="mo"><use href="#i-molosse"/></svg><svg class="vo"><use href="#i-voleur"/></svg></div>
@@ -5848,7 +5847,7 @@ const boneMesh = new THREE.InstancedMesh(GEO('os'), MAT, NB); boneMesh.frustumCu
 for (let i = 0; i < NB; i++) boneMesh.setColorAt(i, col('#ffffff'));
 const osFin = boneMesh.geometry, osLeger = (() => { const k = new Kit(), c = '#fff3d8', o = { glow: 2.5 }, b = new THREE.SphereGeometry(1, 8, 6); k.cyl(.075, .075, .4, c, 0, 0, 0, { r: [0, 0, Math.PI / 2], seg: 7, ...o }); for (const x of [-1, 1]) for (const y of [-1, 1]) k.add(b, c, { p: [x * .23, y * .085, 0], s: .115, ...o }); return k.geo(.34); })();
 
-// ---------- Médaillons (lettres du nom du chien et bonus x2) ----------
+// ---------- Médaillons (lettres D-O-U-D-O-U et bonus x2) ----------
 const medGeo = new THREE.CylinderGeometry(.62, .62, .14, 28), medMats = {};
 function medal(txt, bg) {
   const key = txt + bg;
@@ -5875,11 +5874,8 @@ const bubble = new THREE.Mesh(new THREE.SphereGeometry(1.15, 24, 16), new THREE.
   fragmentShader: 'varying vec3 n,v; uniform float t; void main(){ float f=1.-abs(dot(normalize(n),normalize(v))); gl_FragColor=vec4(mix(vec3(.45,.85,1.),vec3(1.,.8,1.),.5+.5*sin(n.y*4.+t*3.)), .08+pow(f,2.5)*.75); }',
 })); bubble.visible = false; scene.add(bubble);
 
-// Lettres à réunir : le nom du chien joué. Un nom court ou long demande la même distance (lettres plus ou moins espacées).
-// Défi du jour, même piste pour tous : toujours 6 médailles, chacune éclairant sa part du nom.
-const motChien = () => [...nomChien().toUpperCase()], butLettres = () => G.defi ? 6 : motChien().length;
-const lettresLa = () => Math.floor(G.letters / butLettres() * motChien().length + 1e-6), lettreSuivante = () => { const m = motChien(); return m[Math.min(m.length - 1, lettresLa())]; };
-const POWER = { aimant: { nom: 'Aimant', c: '#e8343f', d: 8, txt: 'Attire tous les os' }, bulle: { nom: 'Bulle', c: '#2fa8f0', d: 14, txt: 'Encaisse un choc' }, double: { nom: 'Score ×2', c: '#8a5ce0', d: 9, txt: 'Double les points' }, super: { get nom() { return 'Super ' + nomChien(); }, c: '#ff7a3a', d: 7, txt: 'S\'active avec toutes les lettres de son nom' }, endurance: { nom: 'Endurance', c: '#5fae2e', get txt() { return nomChien() + ' se fatigue moins vite'; } },
+const LETTERS = ['D', 'O', 'U', 'D', 'O', 'U'];   // toujours DOUDOU, quel que soit le chien joué
+const POWER = { aimant: { nom: 'Aimant', c: '#e8343f', d: 8, txt: 'Attire tous les os' }, bulle: { nom: 'Bulle', c: '#2fa8f0', d: 14, txt: 'Encaisse un choc' }, double: { nom: 'Score ×2', c: '#8a5ce0', d: 9, txt: 'Double les points' }, super: { get nom() { return 'Super ' + nomChien(); }, c: '#ff7a3a', d: 7, txt: 'S\'active avec les 6 lettres' }, endurance: { nom: 'Endurance', c: '#5fae2e', get txt() { return nomChien() + ' se fatigue moins vite'; } },
   haricots: { nom: 'Haricots turbo', c: '#4f9a2e', d: 3.2, cle: true, txt: 'Un prout qui pulvérise tout' }, saucisse: { nom: 'Saucisses', c: '#c2553a', d: 5, cle: true, txt: 'Énergie bloquée' },
   tirelire: { nom: 'Tirelire', c: '#e0709a', txt: 'Plus d\'os ramassés' }, flair: { nom: 'Flair', c: '#5a5fae', txt: 'Plus de trouvailles rares' } };
 // Haricots et saucisses n'apparaissent sur la piste qu'une fois achetés ; jamais dans le défi du jour, identique pour tous
@@ -5978,7 +5974,7 @@ function genRow() {
   // Gamelle : une grosse ration, mais toujours en dehors du chemin des os
   if (d > g.bowlD && !forced) { const l = pick([0, 1, 2].filter((v) => v !== prev && v !== next && free(v, g.d - 2) && Math.abs(v - prev) < 2)); if (l !== undefined) { addItem('gamelle', l, g.d + gap * .45, .55); g.bowlD = d + rnd(330, 480); } }
   // Lettres et bonus
-  if (d > g.letterD) { const hard = RNG() < .4; addItem('L', hard && act !== 'high' ? next : prev, g.d + gap * .42, hard ? 2.3 : 1.1); g.letterD = d + rnd(55, 90) * 6 / butLettres(); }
+  if (d > g.letterD) { const hard = RNG() < .4; addItem('L', hard && act !== 'high' ? next : prev, g.d + gap * .42, hard ? 2.3 : 1.1); g.letterD = d + rnd(55, 90); }
   else if (d > g.powD) { addItem(pick(pouvoirs()), next, d + gap * .32); g.powD = d + rnd(170, 270); }
   // Objet d'album : rare, et jamais sur le chemin sûr
   if (d > g.albD && !forced && !nearArch) { const l = pick([0, 1, 2].filter((v) => v !== next && free(v, g.d - 2))); if (l !== undefined) { const o = objetManquant(biomeAt(d)); if (o) addItem('album', l, g.d + gap * .62, 1, o); else addBone(LANES[l], .6, g.d + gap * .62, true); g.albD = d + rnd(260, 400); } }
@@ -6239,7 +6235,7 @@ function fatigue(dt) {
 }
 function takeItem(it) {
   scene.remove(it.m); it.dead = true; burst(it.x, it.y, 0, 16, ['#ffd23f', '#ffffff', POWER[it.type]?.c || '#e8343f'], { v: 5 });
-  if (it.type.length === 1) { G.letters++; addCombo(5); G.score += 100 * gain(); AU.play('lettre'); hudLetters(); if (G.letters >= butLettres()) startSuper(); return; }
+  if (it.type.length === 1) { G.letters++; addCombo(5); G.score += 100 * gain(); AU.play('lettre'); hudLetters(); if (G.letters === 6) startSuper(); return; }
   if (it.type === 'muffin') { feed(14); AU.play('miam'); toast('Miam !', 'bonus'); return; }
   if (it.type === 'laser') { AU.play('tir'); if (G.boss?.type === 'roichat' && G.boss.st === 'la') toucheBoss(G.boss); return; }
   if (it.type === 'balle' || it.type === 'chaussette') { AU.play('tir'); const m = new THREE.Mesh(GEO(it.type), MAT); scene.add(m); balles.push({ m, t: 0, x: G.x, y: G.y + .8 }); return; }
@@ -7019,7 +7015,7 @@ function step(dt) {
       b.dead = true; const v = b.gold ? 15 : b.mini ? 1 : 5; feed((b.gold ? EN.dore : b.mini ? EN.mini : EN.os) * regain(G.D)); G.reste += v * MD().os * G.coef; const n = Math.floor(G.reste + 1e-6); G.reste -= n; G.os += n; G.st.os += v; mission('os', v); if (G.chase && !b.mini) G.chase.gap = Math.min(1, G.chase.gap + .004 * v); addCombo(b.gold ? 6 : b.mini ? 1 : 4); G.score += 10 * v * gain(); AU.play('os', G.combo); burst(b.x, b.y, -.2, b.gold ? 14 : 4, b.gold ? ['#ffd23f', '#fff2a8'] : b.mini ? ['#fff6dc', '#ffe08a'] : ['#d8f53a', '#ffffff'], { v: 2.6, s: .07, L: .35, g: 4 });
     }
   }
-  for (const it of items) { if (it.type === 'L' && it.d - G.D < VIEW * .8 && !it.k) { it.k = 1; } if (!it.dead && Math.abs(it.d - G.D) < 1 && Math.abs(it.x - G.x) < 1.1 && Math.abs(it.y - G.y - .7) < 1.5) { if (it.type === 'L' && G.letters >= butLettres()) continue; takeItem(it); if (G.state !== 'run') return; } }
+  for (const it of items) { if (it.type === 'L' && it.d - G.D < VIEW * .8 && !it.k) { it.k = 1; } if (!it.dead && Math.abs(it.d - G.D) < 1 && Math.abs(it.x - G.x) < 1.1 && Math.abs(it.y - G.y - .7) < 1.5) { if (it.type === 'L' && G.letters >= 6) continue; takeItem(it); if (G.state !== 'run') return; } }
   epreuveMicky();
   bones = bones.filter((b) => !b.dead && b.d > G.D - 7);
   const keep = (o, e) => { if (o.dead) return false; if (e < G.D - 9) { scene.remove(o.m); return false; } return true; };
@@ -7052,8 +7048,8 @@ function draw(dt) {
   for (const b of bones) { const z = G.D - b.d; if (z < -Q.vue + 30 || n >= NB) continue; const s = b.gold ? 1.55 : b.mini ? .72 : 1.5; _e.set(0, t * 2.6 + b.ph, .5); _q.setFromEuler(_e); boneMesh.setMatrixAt(n, _m.compose(_p.set(b.x, b.y + (b.pluie > 0 ? (b.pluie = Math.max(0, b.pluie - dt * 11)) : 0) + Math.sin(t * 3 + b.ph) * .05, z), _q, _s.set(s, s, s))); boneMesh.setColorAt(n, col(b.gold ? '#ffb41f' : !b.mini ? '#c8f02c' : BIOMES[biomeAt(b.d)].id === 'neige' ? '#ffcf70' : '#ffffff')); n++; }
   boneMesh.geometry = palier < MAXP - 1 ? osLeger : osFin; boneMesh.count = n; boneMesh.instanceMatrix.needsUpdate = true; boneMesh.instanceColor.needsUpdate = true;
   for (const it of items) {
-    if (it.type === 'L' && it.shown !== G.letters && G.letters < butLettres()) { it.shown = G.letters; const nm = medal(lettreSuivante(), '#e8343f'); scene.remove(it.m); nm.position.x = it.x; it.m = nm; scene.add(nm); }
-    it.m.position.set(it.x, it.y + Math.sin(t * 3 + it.d) * .1, G.D - it.d); it.m.rotation.y = it.type.length === 1 || it.type === 'double' ? Math.sin(t * 2.4) * .5 : t * 2.2; it.m.visible = it.m.position.z > -Q.vue + 20 && !(it.type === 'L' && (G.letters >= butLettres() || G.sup > 0));
+    if (it.type === 'L' && it.shown !== G.letters && G.letters < 6) { it.shown = G.letters; const nm = medal(LETTERS[G.letters], '#e8343f'); scene.remove(it.m); nm.position.x = it.x; it.m = nm; scene.add(nm); }
+    it.m.position.set(it.x, it.y + Math.sin(t * 3 + it.d) * .1, G.D - it.d); it.m.rotation.y = it.type.length === 1 || it.type === 'double' ? Math.sin(t * 2.4) * .5 : t * 2.2; it.m.visible = it.m.position.z > -Q.vue + 20 && !(it.type === 'L' && (G.letters >= 6 || G.sup > 0));
   }
 }
 
@@ -7192,11 +7188,7 @@ function hud() {
   if (c) { m.setAttribute('aria-label', 'Distance du molosse'); m.style.setProperty('--g', clamp(c.gap, 0, 1).toFixed(3)); const k = (c.gap < .3 ? 'pres' : c.gap < .6 ? 'moyen' : '') + (c.recul > 0 ? ' recul' : ''); if (m.className !== k) m.className = k; }
   for (const k of ['aimant', 'bulle', 'double', 'super', 'haricots', 'saucisse']) { const v = k === 'super' ? G.sup : G.pw[k], e = $('p-' + k), on = v > 0; if (e.hidden === on) e.hidden = !on; if (on) e.style.setProperty('--p', clamp(v / duree(k), 0, 1).toFixed(3)); }
 }
-function hudLetters() {
-  const L = $('lettres'), mot = motChien(), n = lettresLa();
-  if (L.dataset.mot !== nomChien()) { L.dataset.mot = nomChien(); L.innerHTML = mot.map((c) => `<span>${c}</span>`).join(''); L.classList.toggle('long', mot.length > 7); $('energie').setAttribute('aria-label', 'Énergie ' + deChien()); }
-  [...L.children].forEach((e, i) => e.classList.toggle('on', i < n)); L.classList.toggle('plein', n === mot.length);
-}
+function hudLetters() { [...$('lettres').children].forEach((e, i) => e.classList.toggle('on', i < G.letters)); $('lettres').classList.toggle('plein', G.letters === 6); $('energie').setAttribute('aria-label', 'Énergie ' + deChien()); }
 let toastT; function toast(txt, cls) { const e = $('toast'); e.textContent = txt; e.className = cls; void e.offsetWidth; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 1500); }
 let hintT; function hint(txt, ms = 250) { const e = $('aide'); if (e.textContent !== txt) e.textContent = txt; e.classList.toggle('longue', ms > 250); e.classList.add('on'); clearTimeout(hintT); hintT = setTimeout(() => e.classList.remove('on'), ms); }
 function missionsHTML() { return SAVE.mis.map((m) => `<li class="${m.v >= m.n ? 'fait' : ''}"><span>${MTYPES[m.ty].t(fmt(m.n))}</span><b>${m.v >= m.n ? '<svg role="img" aria-label="Réussie"><use href="#i-coche"/></svg>+' + m.r + ' os' : fmt(m.v) + ' / ' + fmt(m.n)}</b><i style="--p:${m.v / m.n}"></i></li>`).join(''); }
