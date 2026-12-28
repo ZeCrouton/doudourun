@@ -7888,7 +7888,7 @@ function passeEnEco() {
 }
 function menu() {
   persist(); G.defi = false; G.state = 'menu'; resetRun(); G.state = 'menu'; updateAmb(0, true); show('hud', false); show('fin', false); show('pause', false); show('menu', true);
-  passeEnEco(); setTimeout(appliqueMaj, 400); majMode(); $('m-os').textContent = fmt(SAVE.os); $('m-mis').innerHTML = missionsHTML();
+  passeEnEco(); majMode(); $('m-os').textContent = fmt(SAVE.os); $('m-mis').innerHTML = missionsHTML();
   const d = SAVE.defi, fait = d && d.j === aujourdhui(), serie = d && (fait || d.j === hier()) ? d.serie : 0; $('m-defi').textContent = fait ? fmt(d.score) + ' points' : serie ? serie + (serie > 1 ? ' jours de suite' : ' jour de suite') : 'Un seul essai compté';
 }
 // ---------- Difficulté : un record par mode (le défi du jour compte dans Normal) ----------
@@ -8004,7 +8004,7 @@ $('s-liste').addEventListener('click', (e) => {
 });
 $('b-achat').onclick = () => { const L = tab === 'coats' ? COATS : HATS, own = SAVE[tab], cur = tab === 'coats' ? 'coat' : 'hat'; if (!own.includes(sel)) { if (L[sel].prix === undefined || SAVE.os < L[sel].prix) return; SAVE.os -= L[sel].prix; own.push(sel); burst(0, 1.2, -.4, 30, ['#ffd23f', '#ff5a6e', '#4fc0ff'], { v: 5 }); } SAVE[cur] = sel; if (cur === 'coat') for (const k in thumbs) if (k.startsWith('hats:')) delete thumbs[k]; persist(); AU.play('achat'); AU.play('ouaf'); shop(); };
 for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => { tab = b.dataset.tab; sel = null; AU.play('pop'); shop(); $('s-liste').scrollTop = 0; };
-$('b-jouer').onclick = () => play(); $('b-defi').onclick = () => play(true); $('b-rejouer').onclick = () => play(G.defi);
+$('b-jouer').onclick = () => play(); $('b-defi').onclick = () => play(true); $('b-rejouer').onclick = () => { if (!appliqueMaj(G.defi ? 'defi' : 'jeu')) play(G.defi); };
 $('b-ouaf').addEventListener('pointerdown', (e) => { e.stopPropagation(); aboyer(); });
 $('b-partage').onclick = async () => {
   const d = SAVE.defi, web = location.protocol.startsWith('http') ? ' ' + location.href.split(/[?#]/)[0] : '', j = new Date(d.j + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
@@ -8057,35 +8057,44 @@ $('b-installer').onclick = async () => {
   hint(ios ? 'Touche Partager, puis « Sur l\'écran d\'accueil »' : 'Ouvre le menu du navigateur, puis « Installer » ou « Ajouter à l\'écran d\'accueil »', 7000);
 };
 majInstaller();
-if (enLigne && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { /* le jeu marche sans */ });
+if (enLigne && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => { /* le jeu marche sans */ });
 
 // ---------- Mise à jour automatique ----------
-// Même l'app restée ouverte en arrière-plan repère une nouvelle version et se recharge, uniquement depuis le menu.
-// La nouvelle version est d'abord téléchargée en entier : le rechargement ne peut donc plus retomber sur l'ancienne copie.
-const MAJ = { vue: 0, dernier: 0, charge: false };
+// Même l'app restée ouverte en arrière-plan repère une nouvelle version et se recharge, depuis le menu ou en touchant « Rejouer ».
+// La nouvelle version est d'abord rangée en entier dans la copie locale, et sw.js ne la remplace jamais par une plus ancienne : le rechargement tombe donc toujours dessus.
+const MAJ = { vue: 0, charge: false, minuteur: 0, doigt: -9999 }, ICI = Date.parse(document.lastModified) + 1000;
+const dateDe = (r) => Date.parse(r?.headers.get('last-modified')) || 0;
+const direct = (o, s) => fetch(location.pathname + '?maj=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(s * 1000), ...o });
 async function chercheMaj() {
-  if (!enLigne || document.hidden || MAJ.vue || MAJ.charge || Date.now() - MAJ.dernier < 25000) return; MAJ.dernier = Date.now(); MAJ.charge = true;
-  try {
-    const r = await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' }), date = (x) => Date.parse(x.headers.get('last-modified')), ici = Date.parse(document.lastModified) + 1000;
-    if (r.ok && date(r) > ici) {
-      const n = await fetch(location.pathname, { cache: 'no-cache' }); await n.arrayBuffer();   // réseau lent : l'ancienne copie peut revenir, on revérifie au prochain passage
-      if (n.ok && date(n) > ici) { MAJ.vue = date(n); appliqueMaj(); }
+  if (!enLigne || MAJ.charge) return; MAJ.charge = true; clearTimeout(MAJ.minuteur); let ok = true;
+  if (!document.hidden && !MAJ.vue) try {
+    const coffre = await window.caches.open('doudou-run'), la = await coffre.match('./');
+    if (dateDe(la) > ICI) MAJ.vue = dateDe(la);              // déjà téléchargée (réseau lent au lancement)
+    else {
+      const r = await direct({ method: 'HEAD' }, 15); if (!r.ok) throw r.status;
+      if (dateDe(r) > ICI) {
+        const n = await direct({}, 120), t = await n.clone().text(); if (!n.ok || dateDe(n) <= ICI || !t.includes('</html>')) throw 'incomplet';
+        await coffre.put('./', n); MAJ.vue = dateDe(n);
+      }
     }
-  } catch (e) { /* hors ligne : on réessaiera */ }
-  MAJ.charge = false;
+  } catch (e) { ok = false; }                                // hors ligne ou serveur pas encore à jour : on réessaie vite
+  MAJ.charge = false; MAJ.minuteur = setTimeout(chercheMaj, ok ? 30000 : 8000);
 }
-function appliqueMaj() {
-  if (!MAJ.vue || G.state !== 'menu' || !$('boutique').hidden || !$('aideos').hidden) return;
-  try { if (+sessionStorage.getItem('doudou_maj') === MAJ.vue) return; sessionStorage.setItem('doudou_maj', MAJ.vue); } catch (e) { return; }   // un seul rechargement par version
-  persist(); location.reload();
+// suite : la partie à relancer toute seule après le rechargement. Trois essais au plus par version, pour ne jamais tourner en rond.
+function appliqueMaj(suite = '') {
+  if (!MAJ.vue || !navigator.serviceWorker?.controller) return false;
+  try { const [v, k] = (sessionStorage.getItem('doudou_maj') || '').split(' '), n = +v === MAJ.vue ? +k || 0 : 0; if (n > 2) return false; sessionStorage.setItem('doudou_maj', MAJ.vue + ' ' + (n + 1)); sessionStorage.setItem('doudou_suite', suite); } catch (e) { return false; }
+  persist(); location.reload(); return true;
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { appliqueMaj(); chercheMaj(); } });
-setInterval(() => { appliqueMaj(); chercheMaj(); }, 30000); setTimeout(chercheMaj, 3000);
+addEventListener('pointerdown', () => { MAJ.doigt = performance.now(); }, true);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) chercheMaj(); }); for (const n of ['online', 'pageshow']) addEventListener(n, chercheMaj);
+setInterval(() => { if (MAJ.vue && !document.hidden && G.state === 'menu' && !$('menu').hidden && $('aideos').hidden && performance.now() - MAJ.doigt > 1500) appliqueMaj(); }, 1000); setTimeout(chercheMaj, 1500);
 
 // ---------- Démarrage ----------
 (async () => {
   try { await Promise.all([document.fonts.load('40px "Lilita One"', 'DOUDOU'), document.fonts.load('800 16px Nunito', 'a')]); } catch (e) { /* police de secours */ }
   AU.init(); appliquePalier(); resetRun(); toggles(); menu(); updateSegs(); requestAnimationFrame(frame); $('charge').classList.add('ok'); if (remisAZero) hint('Les compteurs sont remis à zéro pour tous. À toi de jouer !', 7000); setTimeout(() => $('charge').remove(), 500);
+  try { const s = sessionStorage.getItem('doudou_suite'); sessionStorage.removeItem('doudou_suite'); if (s) play(s === 'defi'); } catch (e) { /* navigation privée */ }
   // Prépare les autres mondes pendant le menu, sans bloquer
   const names = new Set(); for (const b of Object.values(byBiome)) for (const n of [...b.low, ...b.high, ...b.tall, b.long, b.mov]) names.add(withColor(n)); for (const n of ['sac', 'frigo', 'poubelles', 'gamelle', 'balle', 'portail', ...CAT_COL.flat().flatMap((c) => ['chat:' + c, 'pile:' + c]), ...BIOMES.map((_, i) => 'median:' + i), 'arroseur', 'eau', 'crabe', 'feuilles:or', 'feuilles:herisson', 'trottinette', 'verglas', 'trampoline', 'virevoltant', 'pendule', 'potence', 'filet', 'fourriere', 'tampon', 'mouton', 'scarabee', 'geyser', 'gomme', 'gommeB', ...Object.values(BOSS).flatMap((b) => [b.mod, ...b.prep])]) names.add(n);
   // Décors : le quartier (toujours premier) et les deux mondes suivants. Les autres sont effacés, pour ne pas remplir la mémoire.
