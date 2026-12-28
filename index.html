@@ -8017,6 +8017,27 @@ $('b-quitter').onclick = () => { finDefi(); SAVE.os += G.os - (G.banked || 0); G
 function toggles() { for (const b of document.querySelectorAll('[data-opt]')) { const on = SAVE[b.dataset.opt]; b.setAttribute('aria-pressed', on); b.classList.toggle('off', !on); } }
 for (const b of document.querySelectorAll('[data-opt]')) b.onclick = () => { if (!sonAvant && SAVE[b.dataset.opt]) { AU.init(); return; } SAVE[b.dataset.opt] = !SAVE[b.dataset.opt]; persist(); AU.init(); AU.apply(); toggles(); };
 
+// ---------- Bouton retour du téléphone ----------
+// Il agit dans le jeu au lieu de fermer l'appli. On pose des crans d'avance dans l'historique : chaque appui en consomme un,
+// et le doigt suivant sur l'écran refait le plein. Posés pendant un geste du joueur, sinon Chrome les ignore et ferme quand même.
+const CRANS = 15; let cran = history.state?.cran ?? 0, cransVides = false;
+const remplirCrans = () => { if (cransVides) return; try { while (cran < CRANS) { history.pushState({ cran: cran + 1 }, ''); cran++; } } catch (e) { /* trop d'un coup : au prochain geste */ } };
+for (const n of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(n, remplirCrans, true);
+function revenir() { // vrai si l'appui a servi dans le jeu
+  if (!$('aideos').hidden) show('aideos', false);
+  else if (!$('boutique').hidden) closeShop();
+  else if (G.state === 'run' || G.state === 'espace' || decompte) pause();
+  else if (G.state === 'pause') resume();
+  else if (G.state === 'over') { if ($('b-revive').hidden || $('b-revive').disabled) menu(); } // sinon il peut encore continuer sa course
+  else if (G.state === 'menu') return false;
+  return true;                                              // petites scènes : on laisse finir
+}
+addEventListener('popstate', (e) => {
+  cran = e.state?.cran ?? 0; if (cransVides) { cransVides = false; return; }
+  if (revenir()) return;
+  hint('Appuie encore une fois sur retour pour quitter', 3000); if (cran) { cransVides = true; history.go(-cran); } // tout en bas : l'appui suivant ferme pour de bon
+});
+
 // Les navigateurs interdisent le son avant un premier geste : on tente dès l'ouverture,
 // sinon la musique part au premier contact, où que ce soit sur l'écran.
 let sonAvant = false;                                       // le son tournait-il avant le geste en cours ?
