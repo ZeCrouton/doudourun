@@ -4001,6 +4001,23 @@ function seeded(s) {
     t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
 
+// ---------- Puissance du téléphone (voir PALIERS) ----------
+const KEYP = 'doudou_run_v2_palier3', SEUIL_ECO = 3;
+const palierRetenu = (() => {
+  const lis = (k, max) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && Number.isInteger(v.p) && v.p >= 0 && v.p <= max ? v : null; } catch (e) { return null; } };
+  const v = lis(KEYP, 7); if (v) return v;
+  const a = lis('doudou_run_v2_palier2', 6); return a && { p: a.p + 1, t: a.t };   // ancienne échelle, sans le palier ultra léger
+})();
+// Premier lancement : la puce graphique et la mémoire donnent le palier de départ (0 ultra léger, 3 allégé, null rien de spécial)
+const devine = palierRetenu || !matchMedia('(pointer: coarse)').matches ? null : (() => {
+  let g = ''; try { const c = document.createElement('canvas').getContext('webgl'), e = c.getExtension('WEBGL_debug_renderer_info'); g = String(c.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : c.RENDERER)); c.getExtension('WEBGL_lose_context')?.loseContext(); } catch (e) { /* puce inconnue */ }
+  const m = navigator.deviceMemory || 8;
+  if (m <= 1 || /Mali-(4\d\d|T\d|G31)|Adreno\D*(3\d\d|4[01]\d|50[0-8])\b|PowerVR.*(SGX|G6\d|GE8[0-3])|VideoCore|Vivante/i.test(g)) return 0;
+  return m <= 2 || /Mali-G5[12]\b|Adreno\D*(51\d|610)\b/i.test(g) ? 3 : null;
+})();
+// ECO : formes, éclairage et sommets allégés dès la fabrication. ULTRA : encore moins de facettes, pour les téléphones vraiment faibles.
+const DEPART = palierRetenu ? palierRetenu.p : devine ?? 7, ECO = DEPART <= SEUIL_ECO, ULTRA = DEPART === 0;
+
 // Uniformes partagés par tous les matériaux
 const U = {
   uBend: { value: new V3(0, 0.0011, 0) },     // courbure du monde (x, y)
@@ -4008,12 +4025,16 @@ const U = {
   uScroll: { value: 0 },
   uGlow: { value: 0 },                         // intensité des lumières (nuit)
   uRim: { value: new THREE.Color(0x334455) },  // liseré lumineux
+  // Copie des lumières de la scène, pour l'éclairage par sommet (ECO)
+  lSol: { value: new THREE.Color() }, lDir: { value: new V3(0, 1, 0) }, lCiel: { value: new THREE.Color() }, lBas: { value: new THREE.Color() },
 };
 
 // Ajoute à un matériau : monde courbé, liseré, lumières, vent et eau.
 // aGlow > 0 : surface lumineuse la nuit | -1..0 : feuillage au vent | -9 : eau
 //        > 2 : lumineux en permanence
-function worldify(mat) {
+// parSommet : même éclairage, calculé une fois par sommet au lieu d'une fois par pixel (téléphones lents, sans ombres portées)
+function worldify(mat, parSommet = false) {
+  if (parSommet) mat.customProgramCacheKey = () => 'sommet';
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
@@ -4038,6 +4059,27 @@ function worldify(mat) {
         mvPosition.x += bd * bd * uBend.x;
         mvPosition.y -= bd * bd * uBend.y;
         gl_Position = projectionMatrix * mvPosition;`);
+    if (parSommet) {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+        varying vec3 vLum; uniform float uGlow, uScroll; uniform vec3 uRim, lSol, lDir, lCiel, lBas;`)
+        .replace('gl_Position = projectionMatrix * mvPosition;', `gl_Position = projectionMatrix * mvPosition;
+        vec3 nM = normal;
+        #ifdef USE_INSTANCING
+          nM = mat3(instanceMatrix) * nM;
+        #endif
+        nM = normalize(mat3(modelMatrix) * nM);
+        float fr = 1. - max(0., dot(nM, normalize(cameraPosition - vW)));
+        vLum = (lSol * max(0., dot(nM, lDir)) + mix(lBas, lCiel, .5 * nM.y + .5)) * .31831 + uRim * fr * fr * fr;
+        if (aGlow > 2.) vLum += .55;
+        else if (aGlow > 0.) vLum += aGlow * uGlow;
+        else if (aGlow < -5.) {
+          vec2 q = vec2(vW.x, vW.z - uScroll);
+          float w = sin(q.x * 1.1 + uTime * 1.3 + sin(q.y * .7 + uTime) * 1.4) * sin(q.y * .9 - uTime * .9 + sin(q.x * .6) * 1.7);
+          vLum *= .97 + .1 * sin(q.x * .5 - uTime * .8) + .3 * smoothstep(.5, .95, w);
+        }`);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n varying vec3 vLum;').replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= vLum;');
+      return;
+    }
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
         varying float vGlow; varying vec3 vW;
@@ -4057,12 +4099,14 @@ function worldify(mat) {
   };
   return mat;
 }
-const MAT = worldify(new THREE.MeshLambertMaterial({ vertexColors: true }));
+const MAT = ECO ? worldify(new THREE.MeshBasicMaterial({ vertexColors: true }), true) : worldify(new THREE.MeshLambertMaterial({ vertexColors: true }));
 const MAT2 = worldify(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
 
 // Constructeur : empile des formes colorées dans une seule géométrie (1 seul draw call)
 class Kit {
-  constructor() { this.P = []; this.N = []; this.C = []; this.G = []; this.L = []; this.m = new M4(); this.st = []; }
+  constructor() { this.P = []; this.N = []; this.C = []; this.G = []; this.L = []; this.m = new M4(); this.st = []; this.I = ECO ? [] : null; this.nI = 0; }
+  // ECO : les sommets communs à plusieurs triangles ne sont gardés et calculés qu'une fois. Numérote ici ceux ajoutés à la main.
+  suis() { const n = this.P.length / 3; while (this.nI < n) this.I.push(this.nI++); }
   push(x = 0, y = 0, z = 0, ry = 0, s = 1, rx = 0, rz = 0) {
     this.st.push(this.m.clone());
     this.m.multiply(new M4().compose(new V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new V3(s, s, s)));
@@ -4072,16 +4116,18 @@ class Kit {
   // c : couleur ou fonction(x,y,z) -> THREE.Color ; ao : assombrit le bas de la forme
   add(geo, c, { p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1], glow = 0, flat = false, ao = 0 } = {}) {
     if (typeof s === 'number') s = [s, s, s];
-    let g = geo._ni || (geo._ni = geo.index ? geo.toNonIndexed() : geo);
+    const ind = this.I && !flat && geo.index;
+    let g = ind ? geo : geo._ni || (geo._ni = geo.index ? geo.toNonIndexed() : geo);
     if (flat) { if (!g._fl) { const f = g.clone(); f.computeVertexNormals(); g._fl = f; } g = g._fl; }
     const loc = new M4().compose(new V3(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), new V3(...s));
     const full = new M4().multiplyMatrices(this.m, loc), nm = new THREE.Matrix3().getNormalMatrix(full);
     const pa = g.attributes.position.array, na = g.attributes.normal.array, nb = pa.length, l = loc.elements, w = this.m.elements, q = nm.elements;
-    const { P, N, C, G } = this, d0 = P.length / 3;
+    if (this.I) this.suis();
+    const { P, N, C, G } = this, s0 = P.length / 3, d0 = this.I ? this.I.length : s0;
     let y0 = 1e9, y1 = -1e9, ax = 1e9, ay = 1e9, az = 1e9, bx = -1e9, by = -1e9, bz = -1e9;
     if (ao) for (let i = 0; i < nb; i += 3) { const y = l[1] * pa[i] + l[5] * pa[i + 1] + l[9] * pa[i + 2] + l[13]; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     const fn = typeof c === 'function' ? c : null, base = fn ? null : col(c);
-    const ix = fn && this.pur && geo.index ? geo.index.array : null, vu = ix ? [] : null;   // pelages : la couleur d'un sommet partagé n'est calculée qu'une fois
+    const ix = fn && !ind && this.pur && geo.index ? geo.index.array : null, vu = ix ? [] : null;   // pelages : la couleur d'un sommet partagé n'est calculée qu'une fois
     for (let i = 0; i < nb; i += 3) {
       const a = pa[i], b = pa[i + 1], e = pa[i + 2];
       const x = l[0] * a + l[4] * b + l[8] * e + l[12], y = l[1] * a + l[5] * b + l[9] * e + l[13], z = l[2] * a + l[6] * b + l[10] * e + l[14];
@@ -4092,7 +4138,8 @@ class Kit {
       const u = na[i], v = na[i + 1], t = na[i + 2], nx = q[0] * u + q[3] * v + q[6] * t, ny = q[1] * u + q[4] * v + q[7] * t, nz = q[2] * u + q[5] * v + q[8] * t, h = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
       N.push(nx * h, ny * h, nz * h); G.push(glow);
     }
-    this.L.push(d0, nb / 3, Math.max(bx - ax, by - ay, bz - az));   // début, longueur et taille de la forme : sert à l'alléger de loin
+    if (ind) { const t = geo.index.array; for (let i = 0; i < t.length; i++) this.I.push(s0 + t[i]); this.nI = P.length / 3; } else if (this.I) this.suis();
+    this.L.push(d0, ind ? geo.index.count : nb / 3, Math.max(bx - ax, by - ay, bz - az));   // début, longueur et taille de la forme : sert à l'alléger de loin
     return this;
   }
   box(w, h, d, c, x, y, z, o = {}) { return this.add(BOX, c, { p: [x, y, z], s: [w, h, d], ...o }); }
@@ -4122,6 +4169,7 @@ class Kit {
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.N, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.C, 3));
     g.setAttribute('aGlow', new THREE.Float32BufferAttribute(this.G, 1));
+    if (this.I) { this.suis(); g.setIndex(this.I); }
     g.computeBoundingSphere(); g.userData.L = this.L;
     return g;
   }
@@ -4129,14 +4177,11 @@ class Kit {
 }
 // Téléphones lents (voir PALIERS) : dès le lancement, toutes les rondeurs sont fabriquées avec moins de facettes.
 // Moins de triangles à dessiner, moins de mémoire, et des décors préparés plus vite.
-const KEYP = 'doudou_run_v2_palier2', SEUIL_ECO = 2;
-const palierRetenu = (() => { try { const v = JSON.parse(localStorage.getItem(KEYP)); return v && Number.isInteger(v.p) && v.p >= 0 && v.p <= 6 ? v : null; } catch (e) { return null; } })();
-const ECO = !!palierRetenu && palierRetenu.p <= SEUIL_ECO;
-const fa = (n) => ECO && n > 8 ? Math.max(7, Math.round(n * .6)) : n;
+const fa = (n) => ULTRA && n > 6 ? Math.max(6, Math.round(n * .42)) : ECO && n > 8 ? Math.max(7, Math.round(n * .6)) : n;
 class Sph extends THREE.SphereGeometry { constructor(r, w, h, ...o) { super(r, fa(w), fa(h), ...o); } }
 class Cyl extends THREE.CylinderGeometry { constructor(a, b, h, s, n = 1, ...o) { super(a, b, h, fa(s), fa(n), ...o); } }
-class Tor extends THREE.TorusGeometry { constructor(r, t, a, s, ...o) { super(r, t, ECO ? 5 : a, fa(s), ...o); } }
-class Cap extends THREE.CapsuleGeometry { constructor(r, l, a, s) { super(r, l, ECO ? 3 : a, fa(s)); } }
+class Tor extends THREE.TorusGeometry { constructor(r, t, a, s, ...o) { super(r, t, ULTRA ? 4 : ECO ? 5 : a, fa(s), ...o); } }
+class Cap extends THREE.CapsuleGeometry { constructor(r, l, a, s) { super(r, l, ULTRA ? 2 : ECO ? 3 : a, fa(s)); } }
 class Cir extends THREE.CircleGeometry { constructor(r, s, ...o) { super(r, fa(s), ...o); } }
 class Rbo extends THREE.RoundedBoxGeometry { constructor(w, h, d, n, r) { super(w, h, d, ECO ? 1 : n, r); } }
 const BOX = new THREE.BoxGeometry(1, 1, 1), SPH = new Sph(1, 18, 13), SPHL = new Sph(1, 10, 7);
@@ -4160,9 +4205,9 @@ const VIEW = 170;
 // Version de loin d'un modèle : mêmes sommets, sans les formes plus petites que « taille », devenues minuscules à l'écran
 function allege(g, taille) {
   const F = g.userData.loin ||= {}; if (F[taille]) return F[taille];
-  const n = g.attributes.position.count, I = [], L = g.userData.L; let i = 0;
-  for (let c = 0; c < L.length; c += 3) { while (i < L[c]) I.push(i++); if (L[c + 2] >= taille) while (i < L[c] + L[c + 1]) I.push(i++); else i = L[c] + L[c + 1]; }
-  while (i < n) I.push(i++);
+  const x = g.index?.array, n = x ? x.length : g.attributes.position.count, I = [], L = g.userData.L, met = (i) => I.push(x ? x[i] : i); let i = 0;
+  for (let c = 0; c < L.length; c += 3) { while (i < L[c]) met(i++); if (L[c + 2] >= taille) while (i < L[c] + L[c + 1]) met(i++); else i = L[c] + L[c + 1]; }
+  while (i < n) met(i++);
   const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]);
   o.setIndex(I); o.boundingSphere = g.boundingSphere; return (F[taille] = o);
 }
@@ -5455,7 +5500,7 @@ const MODELS = {
   },
   ob(a) { const [i, j] = a.split('_'), k = new Kit(); OBJ[i][j](k, { glow: 2.2 }); return k; },
   balle() { const k = new Kit(); k.push(0, 0, 0, 0, 1.05); OBJ[0][0](k, { glow: 2.5 }); return k.pop(); },
-  pile(c) { const k = new Kit(), b = MODELS.chat(c), h = MODELS.chat('#f2923c'); for (const [s, y, r] of [[b, 0, 0], [h, 1.02, .25]]) { const cs = Math.cos(r), sn = Math.sin(r); for (let i = 0; i < s.P.length; i += 3) { k.P.push(s.P[i] * cs + s.P[i + 2] * sn, s.P[i + 1] + y, s.P[i + 2] * cs - s.P[i] * sn); k.N.push(s.N[i] * cs + s.N[i + 2] * sn, s.N[i + 1], s.N[i + 2] * cs - s.N[i] * sn); } for (const v of s.C) k.C.push(v); for (const v of s.G) k.G.push(v); } return k; },
+  pile(c) { const k = new Kit(), b = MODELS.chat(c), h = MODELS.chat('#f2923c'); for (const [s, y, r] of [[b, 0, 0], [h, 1.02, .25]]) { const cs = Math.cos(r), sn = Math.sin(r); if (k.I) { s.suis(); for (const i of s.I) k.I.push(k.nI + i); k.nI += s.nI; } for (let i = 0; i < s.P.length; i += 3) { k.P.push(s.P[i] * cs + s.P[i + 2] * sn, s.P[i + 1] + y, s.P[i + 2] * cs - s.P[i] * sn); k.N.push(s.N[i] * cs + s.N[i + 2] * sn, s.N[i + 1], s.N[i + 2] * cs - s.N[i] * sn); } for (const v of s.C) k.C.push(v); for (const v of s.G) k.G.push(v); } return k; },
   sac() { const k = new Kit(); for (const [x, z, s, r] of [[-.42, 0, .5, 1], [.42, .1, .46, 2], [0, -.15, .55, 3]]) k.add(ICO, r === 2 ? '#25b8a6' : '#f0506a', { p: [x, s * .8, z], s: [s, s * .85, s], r: [0, r, 0], flat: true, ao: .35 }).add(CONE, r === 2 ? '#25b8a6' : '#f0506a', { p: [x, s * 1.7, z], r: [Math.PI, 0, 0], s: [.13, .24, .13], flat: true }).add(torGeo(.07, .03), '#ffd23f', { p: [x, s * 1.55, z], r: [Math.PI / 2, 0, 0] }); return k; },
   frigo() { const k = new Kit(); k.rbox(1.5, 2.5, 1.2, .14, '#22b3a4', 0, 1.28, 0, { ao: .18 }).box(1.44, .06, .04, '#fff3d8', 0, 1.72, .6).box(.09, .5, .1, '#fff3d8', .5, 2.05, .64).box(.09, .7, .1, '#fff3d8', .5, 1.2, .64).rbox(.4, .3, .04, .02, '#ffd23f', -.3, 2.1, .61).ball(.09, '#e8343f', -.35, 1.35, .61, { s: [1, 1, .4] }); return k; },
   camion() { // Camion-poubelle vu de l'arrière (le joueur est en +Z)
@@ -5956,10 +6001,11 @@ const densite = (d) => { const m = MD(); return clamp(m.dens0 + d / m.dens, 0, m
 const LANES = [-2.2, 0, 2.2];
 const coarse = matchMedia('(pointer: coarse)').matches;
 // ---------- Fluidité : paliers de qualité ----------
-// 6 = rendu complet. Le jeu descend tout seul d'un palier quand le téléphone peine, et s'en souvient au lancement suivant.
+// 7 = rendu complet, 0 = ultra léger. Le jeu descend tout seul d'un palier quand le téléphone peine, et s'en souvient au lancement suivant.
 // px : finesse maximale | ombre : 2 complètes, 1 légères, 0 simples ronds au sol | vue : distance visible | brume : début et fin
-// loin : distance à partir de laquelle les petits détails du décor et des os sont retirés | petit : taille des formes retirées | hud : images entre deux mises à jour des compteurs
+// pres : taille des formes retirées même de près | loin : distance à partir de laquelle les petits détails du décor et des os sont retirés | petit : taille des formes retirées | hud : images entre deux mises à jour des compteurs
 const PALIERS = [
+  { px: .55, ombre: 0, vue: 90, brume: [30, 80], pres: .45, loin: 12, petit: 1.6, meteo: .15, hud: 8 },
   { px: .55, ombre: 0, vue: 105, brume: [36, 95], loin: 20, petit: 1.6, meteo: .2, hud: 6 },
   { px: .7, ombre: 0, vue: 110, brume: [38, 100], loin: 25, petit: 1.3, meteo: .35, hud: 4 },
   { px: .85, ombre: 0, vue: 130, brume: [42, 118], loin: 25, petit: 1.3, meteo: .5, hud: 3 },
@@ -5971,12 +6017,12 @@ const PALIERS = [
 const MAXP = PALIERS.length - 1, SEMAINE = 6048e5;
 function palierDepart() {
   const v = palierRetenu; if (v) return Date.now() - v.t > SEMAINE ? Math.min(MAXP, v.p + 1) : v.p;   // une fois par semaine, on retente un cran plus beau
-  return coarse && (navigator.deviceMemory || 8) <= 3 ? 4 : MAXP;
+  return devine ?? (coarse && (navigator.deviceMemory || 8) <= 3 ? 5 : MAXP);
 }
 let palier = palierDepart(), Q = PALIERS[palier];
 // Texture dessinée, gardée en mémoire ordinaire : elle se recharge si le téléphone vide sa mémoire graphique en arrière-plan
 const dessin = (x) => new THREE.CanvasTexture(x.getImageData(0, 0, x.canvas.width, x.canvas.height));
-const renderer = new THREE.WebGLRenderer({ antialias: palier > 1, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ antialias: palier > 2, powerPreference: 'high-performance' });
 
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = coarse ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
@@ -6006,6 +6052,11 @@ function appliquePalier() {
   resize();
 }
 function coupeOmbres() { if (!Q.ombre && sun.castShadow) sun.castShadow = false; }
+// Éclairage par sommet : reprend les lumières de la scène affichée
+function copieLumieres(so = sun, he = hemi) {
+  if (!ECO) return; U.lSol.value.copy(so.color).multiplyScalar(so.intensity); U.lDir.value.copy(so.position).sub(so.target.position).normalize();
+  U.lCiel.value.copy(he.color).multiplyScalar(he.intensity); U.lBas.value.copy(he.groundColor).multiplyScalar(he.intensity);
+}
 const porteOmbre = (z) => z > (Q.ombre === 1 ? -24 : -46);
 
 // Ciel : dégradé, soleil ou lune, étoiles et silhouettes à l'horizon
@@ -6021,17 +6072,17 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 20), new THREE.Shad
       vec3 c = mix(fogc, mid, smoothstep(0.,.2,e)); c = mix(c, top, smoothstep(.14,.7,e));
       float s = dot(n, normalize(sdir));
       c += sunc * (pow(max(s,0.),18.)*.28 + pow(max(s,0.),160.)*.35) * (.25+.75*disque) * soleil; c = mix(c, vec3(1.,.985,.93), smoothstep(.9965,.9972,s) * disque * soleil);
-      vec2 g = vec2(a*38., e*38.), id = floor(g); float r = h2(id);
+      if (stars > .004) { vec2 g = vec2(a*38., e*38.), id = floor(g); float r = h2(id);
       vec2 q = fract(g) - .5 - (vec2(h2(id+3.), h2(id+7.)) - .5)*.6;
-      c += stars * step(.8,r) * smoothstep(.09,.0,length(q)) * (.55+.45*sin(t*2.+r*60.)) * smoothstep(.05,.25,e);
-      float b = a + off;
+      c += stars * step(.8,r) * smoothstep(.09,.0,length(q)) * (.55+.45*sin(t*2.+r*60.)) * smoothstep(.05,.25,e); }
+      if (e < .26) { float b = a + off;
       float n1 = .075 + .035*sin(b*5.+1.) + .022*sin(b*11.+2.) + .01*sin(b*27.);
       float n2 = .035 + .028*sin(b*7.+4.) + .015*sin(b*17.) + .006*sin(b*43.);
       n1 = mix(n1, .04 + .2*h1(floor(b*26.)), city); n2 = mix(n2, .02 + .13*h1(floor(b*40.)+9.), city);
       vec3 far = mix(hill, fogc, .62), near = mix(hill, fogc, .3);
       c = mix(c, far, smoothstep(.002,-.002, e-n1)); c = mix(c, near, smoothstep(.002,-.002, e-n2));
       vec2 w = vec2(b*200., e*200.); c += city * step(e,n1-.008) * step(.0,e) * step(.86, h2(floor(w))) * vec3(.9,.65,.35) * step(.35,fract(w.x)) * step(.35,fract(w.y));
-      c = mix(c, fogc, smoothstep(.045,-.05,e));
+      c = mix(c, fogc, smoothstep(.045,-.05,e)); }
       gl_FragColor = vec4(c,1.);
       #include <colorspace_fragment>
     }`,
@@ -6047,14 +6098,14 @@ function dessineAstres(dt, id, force) { for (const a of astres) { a.v = force ? 
 
 // Nuages
 const cloudMat = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: .35, fog: false });
-const clouds = new THREE.InstancedMesh((() => { const k = new Kit(); for (const [x, y, z, r] of [[0, 0, 0, 3], [3, -.4, .4, 2.3], [-3, -.5, 0, 2.2], [1.4, 1.4, 0, 2.2], [-1.5, 1, .3, 2], [5, -.9, 0, 1.4], [-5, -.9, 0, 1.3]]) k.add(SPHL, '#fff', { p: [x, y, z], s: [r, r * .72, r] }); return k.geo(); })(), cloudMat, 11);
+const clouds = new THREE.InstancedMesh((() => { const k = new Kit(); for (const [x, y, z, r] of [[0, 0, 0, 3], [3, -.4, .4, 2.3], [-3, -.5, 0, 2.2], [1.4, 1.4, 0, 2.2], [-1.5, 1, .3, 2], [5, -.9, 0, 1.4], [-5, -.9, 0, 1.3]]) k.add(ULTRA ? new THREE.SphereGeometry(1, 7, 4) : SPHL, '#fff', { p: [x, y, z], s: [r, r * .72, r] }); return k.geo(); })(), cloudMat, 11);
 clouds.frustumCulled = false; scene.add(clouds);
 const cloudP = Array.from({ length: 11 }, (_, i) => ({ x: (i % 2 ? 1 : -1) * rnd(12, 95), y: rnd(26, 50), z: -rnd(70, 230), s: rnd(.9, 2.1), v: rnd(.4, 1.2) }));
 
 // ---------- Tronçons de décor ----------
-const segs = [];
+const segs = [], NV = ULTRA ? 2 : 4;                     // NV : variantes de décor par monde
 function makeSeg(i) {
-  const d = i * SEG, bi = biomeAt(d + 1), v = Math.floor(Math.abs(Math.sin(i * 12.9)) * 4) % 4;
+  const d = i * SEG, bi = biomeAt(d + 1), v = Math.floor(Math.abs(Math.sin(i * 12.9)) * 4) % NV;
   const m = new THREE.Mesh(buildSegment(bi, v), MAT); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m);
   if (BIOMES[bi].id !== 'plage' && Math.sin(i * 7.7) > 0) m.scale.x = -1;
   const s = { i, d, m, g: m.geometry };
@@ -6065,7 +6116,7 @@ function updateSegs() {
   const first = Math.floor((G.D - 22) / SEG), last = Math.floor((G.D + Q.vue) / SEG);
   for (let i = segs.length - 1; i >= 0; i--) if (segs[i].i < first || segs[i].i > last) { scene.remove(segs[i].m); if (segs[i].arche) scene.remove(segs[i].arche); segs.splice(i, 1); }
   for (let i = first; i <= last; i++) if (!segs.some((s) => s.i === i)) segs.push(makeSeg(i));
-  for (const s of segs) { s.m.position.z = G.D - s.d; const z = s.m.position.z; s.m.visible = z > -Q.vue; s.m.castShadow = porteOmbre(z); s.m.geometry = z < -Q.loin ? allege(s.g, Q.petit) : s.g; if (s.arche) s.arche.position.z = G.D - s.d; }
+  for (const s of segs) { s.m.position.z = G.D - s.d; const z = s.m.position.z; s.m.visible = z > -Q.vue && (z < SEG + 12 || G.state !== 'run'); s.m.castShadow = porteOmbre(z); s.m.geometry = z < -Q.loin ? allege(s.g, Q.petit) : Q.pres ? allege(s.g, Q.pres) : s.g; if (s.arche) s.arche.position.z = G.D - s.d; }
 }
 function textMesh(txt, w, h, bg = '#e8343f') {
   const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w); const x = c.getContext('2d');
@@ -6118,7 +6169,7 @@ function updateMeteo(dt, adv) {
 
 // ---------- Particules ----------
 const NP = 170;
-const parts = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshBasicMaterial(), NP);
+const parts = new THREE.InstancedMesh(ULTRA ? new THREE.SphereGeometry(1, 4, 2) : new THREE.IcosahedronGeometry(1, 0), new THREE.MeshBasicMaterial(), NP);
 parts.frustumCulled = false; scene.add(parts);
 const pP = Array.from({ length: NP }, () => ({ l: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 0, L: 1, g: 1 })); let pi = 0;
 function burst(x, y, z, n, colors, { v = 4, s = .1, L = .6, g = 9, up = 2 } = {}) {
@@ -6126,12 +6177,12 @@ function burst(x, y, z, n, colors, { v = 4, s = .1, L = .6, g = 9, up = 2 } = {}
   if (parts.instanceColor) parts.instanceColor.needsUpdate = true;
 }
 function updateParts(dt, adv) {
-  _q.identity();
+  _q.identity(); let vif = 0;
   for (let i = 0; i < NP; i++) {
     const p = pP[i]; if (p.l > 0) { p.l -= dt; p.vy -= p.g * dt; p.x += p.vx * dt; p.y = Math.max(.03, p.y + p.vy * dt); p.z += p.vz * dt + adv; }
-    const s = p.l > 0 ? p.s * Math.min(1, p.l / p.L * 1.6) : 0; parts.setMatrixAt(i, _m.compose(_p.set(p.x, p.y, p.z), _q, _s.set(s, s, s)));
+    if (p.l > 0) vif = i + 1; const s = p.l > 0 ? p.s * Math.min(1, p.l / p.L * 1.6) : 0; parts.setMatrixAt(i, _m.compose(_p.set(p.x, p.y, p.z), _q, _s.set(s, s, s)));
   }
-  parts.instanceMatrix.needsUpdate = true;
+  parts.count = vif; if (vif) parts.instanceMatrix.needsUpdate = true;
 }
 
 // ---------- Ombres simples : un rond doux sous chaque objet, quand les vraies ombres sont coupées ----------
@@ -7111,7 +7162,7 @@ const poussiere = (p, z) => { const a = Math.random() * TAU, r = rnd(4, 20); p.x
 // Rochers violets qui défilent à l'écart. Règle du niveau : le décor est violet et éteint, tout ce qui brille se touche.
 const ND = 26, flot = ['d_roche:0', 'd_roche:1'].map((n, j) => { const m = inst(GEO(n), MAT, ND); return { m, j, p: Array.from({ length: ND }, () => ({})) }; });
 const relance = (q, j, z) => { const a = Math.random() * TAU, R = rnd(12, 30); Object.assign(q, { x: Math.cos(a) * R, y: Math.sin(a) * R * 1.1, z, s: rnd(.6, 2.3), a: Math.random() * TAU, v: rnd(-1.6, 1.6) }); };
-function dessineFlot(adv, t) { for (const { m, j, p } of flot) { const n = palier < 3 ? p.length >> 1 : p.length; for (let i = 0; i < n; i++) { const q = p[i]; q.z += adv; if (q.z > 9) relance(q, j, -190 + rnd(-12, 12)); const e = q.s * smooth((q.z + 195) / 45); _e.set(q.a + t * q.v * .6, q.a * 2 + t * q.v, t * q.v * .4); _q.setFromEuler(_e); m.setMatrixAt(i, _m.compose(_p.set(q.x, CY + q.y, q.z), _q, _s.set(e, e, e))); } m.count = n; m.instanceMatrix.needsUpdate = true; } }
+function dessineFlot(adv, t) { for (const { m, j, p } of flot) { const n = palier < 4 ? p.length >> 1 : p.length; for (let i = 0; i < n; i++) { const q = p[i]; q.z += adv; if (q.z > 9) relance(q, j, -190 + rnd(-12, 12)); const e = q.s * smooth((q.z + 195) / 45); _e.set(q.a + t * q.v * .6, q.a * 2 + t * q.v, t * q.v * .4); _q.setFromEuler(_e); m.setMatrixAt(i, _m.compose(_p.set(q.x, CY + q.y, q.z), _q, _s.set(e, e, e))); } m.count = n; m.instanceMatrix.needsUpdate = true; } }
 
 // ---------- Croquettes (instanciées) ----------
 const NC = 260, croqM = inst(GEO('croq'), MAT, NC), CC = ['#ffc21a'];
@@ -7442,7 +7493,7 @@ const inst = (geo, mat, n, ordre = 0) => { const m = new THREE.InstancedMesh(geo
 const ND = 15, decor = ['corailO:0', 'corailO:1', 'corailO:2', 'algueO', 'rocheO:0', 'rocheO:1'].map((n) => ({ m: inst(GEO(n), MAT, ND), p: Array.from({ length: ND }, () => ({})) }));
 const plante = (q, z) => { const c = Math.random() < .5 ? -1 : 1; Object.assign(q, { x: c * (5.6 + Math.random() ** 1.4 * 19), z, s: rnd(.9, 2.1), a: Math.random() * TAU }); };
 function dessineDecor(adv) {
-  for (const { m, p } of decor) { const n = palier < 3 ? p.length >> 1 : p.length; for (let i = 0; i < n; i++) { const q = p[i]; q.z += adv; if (q.z > 10) plante(q, -150 + rnd(-8, 8)); const e = q.s * smooth((q.z + 160) / 30); _e.set(0, q.a, 0); _q.setFromEuler(_e); m.setMatrixAt(i, _m.compose(_p.set(q.x, SOL + relief(q.x, S.d - q.z) - .1, q.z), _q, _s.set(e, e, e))); } m.count = n; m.instanceMatrix.needsUpdate = true; }
+  for (const { m, p } of decor) { const n = palier < 4 ? p.length >> 1 : p.length; for (let i = 0; i < n; i++) { const q = p[i]; q.z += adv; if (q.z > 10) plante(q, -150 + rnd(-8, 8)); const e = q.s * smooth((q.z + 160) / 30); _e.set(0, q.a, 0); _q.setFromEuler(_e); m.setMatrixAt(i, _m.compose(_p.set(q.x, SOL + relief(q.x, S.d - q.z) - .1, q.z), _q, _s.set(e, e, e))); } m.count = n; m.instanceMatrix.needsUpdate = true; }
 }
 const bulleM = bubble.material.clone(); bulleM.uniforms.t = U.uTime;
 const NBU = 46, bulles = inst(new THREE.IcosahedronGeometry(1, 1), basic({ vertexColors: false, color: '#d8fbff', transparent: true, opacity: .5, depthWrite: false }), NBU, 4), bP = Array.from({ length: NBU }, () => ({}));
@@ -7769,22 +7820,27 @@ let last = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   const raw = (now - last) / 1000 || .016; last = now; const dt = Math.min(raw, .05);
-  if (G.state === 'pause') return; tick(dt); if (G.state === 'menu' || G.state === 'over') coupeOmbres(); faitVignette(); renderer.render(scene, camera);
+  if (G.state === 'pause') return; tick(dt); if (G.state === 'menu' || G.state === 'over') coupeOmbres(); faitVignette(); copieLumieres(); renderer.render(scene, camera);
   surveille(raw);
 }
 // Mesure la durée des images par paquets, sans compter les quelques à-coups isolés, et descend d'un palier si ça peine.
-const FL = { t: [], saut: 30, haut: 0, dep: 0, fixe: false, pret: false };   // pret : décors tous fabriqués, le menu devient mesurable | saut : images ignorées | haut : durée mesurée au palier de départ
+// pret : décors tous fabriqués, le menu devient mesurable | saut : images ignorées | haut : durée au palier de départ, notée à part au menu et en course (bien plus lourde) | seuil : durée acceptée
+const FL = { t: [], saut: 30, haut: {}, dep: palier, etat: '', seuil: .0215, gros: 0, bride: false, fixe: false, pret: false };
 function surveille(raw) {
   if (FL.fixe || !(G.state === 'run' || G.state === 'espace' || (G.state === 'menu' && FL.pret && $('boutique').hidden)) || document.hidden) { FL.t.length = 0; FL.saut = 20; return; }
-  if (raw > .4) { FL.t.length = 0; FL.saut = 10; return; } if (FL.saut > 0) { FL.saut--; return; }
-  FL.t.push(raw); if (FL.t.length < 45) return;
-  const l = FL.t.sort((a, b) => a - b).slice(0, 37), m = l.reduce((a, b) => a + b) / l.length; FL.t = [];
-  if (m < .0215) { if (FL.haut) retiens(); return; }        // au moins 46 images par seconde : rien à changer
-  if (!FL.haut) { FL.haut = m; FL.dep = palier; }
-  if (palier > 0) palier = Math.max(0, palier - (m > .036 ? 2 : 1));
-  else { // Tout est allégé sans aucun gain : c'est l'écran qui est bridé (économie d'énergie), autant garder le beau rendu
-    FL.fixe = true; if (m < FL.haut * .92) { retiens(); return; } palier = FL.dep;
-  }
+  if (G.state !== FL.etat) { FL.etat = G.state; FL.t.length = 0; }
+  FL.gros = raw > .4 ? FL.gros + 1 : 0;                      // une image très longue est un accident, six de suite sont un téléphone à la peine
+  if (raw > 3 || (raw > .4 && FL.gros < 6)) { FL.t.length = 0; FL.saut = 10; return; } if (FL.saut > 0) { FL.saut -= raw > .06 ? 4 : 1; return; }
+  FL.t.push(raw); const n = FL.t.length; if (n < 45 && (n < 10 || FL.t.reduce((a, b) => a + b) < 1.3)) return;   // plus c'est lent, plus la décision est rapide
+  const l = FL.t.sort((a, b) => a - b).slice(0, Math.ceil(n * .82)), m = l.reduce((a, b) => a + b) / l.length, stable = l[l.length - 1] - l[n >> 3] < .004; FL.t = [];
+  if (m < FL.seuil) { if (palier < FL.dep || (FL.etat !== 'menu' && (devine !== null || (palierRetenu && palier !== palierRetenu.p)))) retiens(); return; }   // au moins 46 images par seconde : rien à changer
+  const h = FL.haut[FL.etat] ||= { m, p: palier };
+  if (palier > 0) palier = Math.max(0, palier - (m > .06 ? 4 : m > .036 ? 2 : 1));
+  else if (!FL.bride && h.p > 0 && stable && m < .036 && m > h.m * .92) {
+    // Tout est allégé et la cadence n'a pas bougé d'un cheveu : c'est l'écran qui est bridé (économie d'énergie), autant garder le beau rendu.
+    // On surveille quand même : au moindre ralentissement de plus, on redescend pour de bon.
+    FL.bride = true; FL.seuil = m * 1.12; palier = FL.dep;
+  } else { FL.fixe = true; retiens(); return; }              // téléphone vraiment lent : on reste au plus léger
   FL.saut = 12; appliquePalier();
 }
 // On ne mémorise un palier qu'une fois son effet confirmé
@@ -7883,12 +7939,12 @@ function hudLetters() { [...$('lettres').children].forEach((e, i) => e.classList
 let toastT; function toast(txt, cls) { const e = $('toast'); e.textContent = txt; e.className = cls; void e.offsetWidth; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 1500); }
 let hintT; function hint(txt, ms = 250) { const e = $('aide'); if (e.textContent !== txt) e.textContent = txt; e.classList.toggle('longue', ms > 250); e.classList.add('on'); clearTimeout(hintT); hintT = setTimeout(() => e.classList.remove('on'), ms); }
 function missionsHTML() { return SAVE.mis.map((m) => `<li class="${m.v >= m.n ? 'fait' : ''}"><span>${MTYPES[m.ty].t(fmt(m.n))}</span><b>${m.v >= m.n ? '<svg role="img" aria-label="Réussie"><use href="#i-coche"/></svg>+' + m.r + ' os' : fmt(m.v) + ' / ' + fmt(m.n)}</b><i style="--p:${m.v / m.n}"></i></li>`).join(''); }
-// Téléphone reconnu lent pendant une partie : au retour au menu, un seul rechargement pour fabriquer les formes allégées
-let partieFinie = false;
-function passeEnEco() {
-  if (ECO || !partieFinie || retenu < 0 || retenu > SEUIL_ECO) return;
-  try { if (sessionStorage.getItem('doudou_eco') || !localStorage.getItem(KEYP)) return; sessionStorage.setItem('doudou_eco', '1'); } catch (e) { return; }
-  location.reload();
+// Téléphone reconnu plus lent que prévu : un seul rechargement par niveau d'allègement, au menu ou en touchant « Rejouer », pour refabriquer les formes
+function passeEnEco(suite = '') {
+  if (retenu < 0 || retenu > SEUIL_ECO || (retenu === 0 ? ULTRA : ECO)) return false;
+  const c = retenu ? 'doudou_eco' : 'doudou_ultra';
+  try { if (sessionStorage.getItem(c) || !localStorage.getItem(KEYP)) return false; sessionStorage.setItem(c, '1'); sessionStorage.setItem('doudou_suite', suite); } catch (e) { return false; }
+  persist(); location.reload(); return true;
 }
 function menu() {
   persist(); G.defi = false; G.state = 'menu'; resetRun(); G.state = 'menu'; updateAmb(0, true); show('hud', false); show('fin', false); show('pause', false); show('menu', true);
@@ -7922,7 +7978,6 @@ function resume() { // le jeu reste figé pendant le décompte ; une nouvelle pa
 const prixBonus = (n) => 1000 * 2 ** n;                    // 1 000, 2 000, 4 000, 8 000, 16 000 os
 const reviveCost = () => 100 * 2 ** G.revives;
 function gameOver() {
-  partieFinie = true;
   G.state = 'over'; const s = Math.floor(G.score), rec = noteRecord(s, false); SAVE.os += G.os - (G.banked || 0); G.banked = G.os;
   finDefi(); noteRecord(s); SAVE.bestD = Math.max(SAVE.bestD, Math.floor(G.D)); persist();
   $('f-titre').textContent = rec && s > 0 ? 'Nouveau record' : G.cause === 'molosse' ? 'Le molosse t\'a eu' : G.cause === 'fourriere' ? 'Direction la fourrière' : G.en <= 0 ? nomChien() + ' est raplapla' : ['Ouille !', 'Aïe, la truffe !', 'Raté de peu', nomChien() + ' voit des étoiles'][Math.floor(Math.random() * 4)];
@@ -7950,7 +8005,7 @@ const thumbs = {};
 const COTE = 200;                                           // taille d'une vignette, en pixels
 function thumb(kind, id) { // Vignette : vrai rendu 3D, dans un coin de la toile du jeu, juste avant que l'image du jeu la recouvre
   const album = kind === 'album', d = album ? null : kind === 'coats' ? makeDog(id, 'rien') : makeDog(SAVE.coat, id), sc = new THREE.Scene(); sc.background = col(kind === 'coats' ? '#bfe6ff' : '#ffe3a1');
-  sc.add(new THREE.HemisphereLight(0xffffff, 0x998877, 2)); const l = new THREE.DirectionalLight(0xffffff, 2.2); l.position.set(3, 5, -6); sc.add(l); const c = new THREE.PerspectiveCamera(30, 1, .1, 30);
+  const he = new THREE.HemisphereLight(0xffffff, 0x998877, 2); sc.add(he); const l = new THREE.DirectionalLight(0xffffff, 2.2); l.position.set(3, 5, -6); sc.add(l); const c = new THREE.PerspectiveCamera(30, 1, .1, 30);
   if (album) {
     const o = new THREE.Mesh(GEO('ob:' + id.slice(1)), MAT); o.rotation.y = -.45; sc.add(o); if (id[0] === '?') { sc.overrideMaterial = new THREE.MeshBasicMaterial({ color: '#8fb8d0' }); sc.background = col('#b7dcf0'); } c.position.set(0, .35, 2.7); c.lookAt(0, 0, 0); l.position.set(3, 5, 6);
   } else {
@@ -7959,7 +8014,7 @@ function thumb(kind, id) { // Vignette : vrai rendu 3D, dans un coin de la toile
     if (haut) { const y = (id === 'ovni' ? 1.62 : 1.5) - d.bas; c.position.set(1.4, y + .5, id === 'ovni' ? -4.1 : -3.6); c.lookAt(0, y, -.5 - (d.bas ? .15 : 0)); }
   }
   const T = renderer.domElement, r = renderer.getPixelRatio(), S = Math.min(COTE, T.width, T.height), v = S / r;
-  renderer.setViewport(0, 0, v, v); renderer.setScissor(0, 0, v, v); renderer.setScissorTest(true); renderer.render(sc, c);
+  renderer.setViewport(0, 0, v, v); renderer.setScissor(0, 0, v, v); renderer.setScissorTest(true); copieLumieres(l, he); renderer.render(sc, c);
   const gl = renderer.getContext(), px = new Uint8Array(S * S * 4); gl.readPixels(0, 0, S, S, gl.RGBA, gl.UNSIGNED_BYTE, px); renderer.setScissorTest(false); renderer.setViewport(0, 0, T.width / r, T.height / r);
   const cv = document.createElement('canvas'); cv.width = cv.height = S; const x = cv.getContext('2d', { willReadFrequently: true }), I = x.createImageData(S, S);
   for (let y = 0, n = S * 4; y < S; y++) I.data.set(px.subarray((S - 1 - y) * n, (S - y) * n), y * n); x.putImageData(I, 0, 0);   // lecture directe : après une perte de mémoire graphique, recopier la toile du jeu ne donne plus que du noir
@@ -8008,7 +8063,7 @@ $('s-liste').addEventListener('click', (e) => {
 });
 $('b-achat').onclick = () => { const L = tab === 'coats' ? COATS : HATS, own = SAVE[tab], cur = tab === 'coats' ? 'coat' : 'hat'; if (!own.includes(sel)) { if (L[sel].prix === undefined || SAVE.os < L[sel].prix) return; SAVE.os -= L[sel].prix; own.push(sel); burst(0, 1.2, -.4, 30, ['#ffd23f', '#ff5a6e', '#4fc0ff'], { v: 5 }); } SAVE[cur] = sel; if (cur === 'coat') for (const k in thumbs) if (k.startsWith('hats:')) delete thumbs[k]; persist(); AU.play('achat'); AU.play('ouaf'); shop(); };
 for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => { tab = b.dataset.tab; sel = null; AU.play('pop'); shop(); $('s-liste').scrollTop = 0; };
-$('b-jouer').onclick = () => play(); $('b-defi').onclick = () => play(true); $('b-rejouer').onclick = () => { if (!appliqueMaj(G.defi ? 'defi' : 'jeu')) play(G.defi); };
+$('b-jouer').onclick = () => play(); $('b-defi').onclick = () => play(true); $('b-rejouer').onclick = () => { const s = G.defi ? 'defi' : 'jeu'; if (!appliqueMaj(s) && !passeEnEco(s)) play(G.defi); };
 $('b-ouaf').addEventListener('pointerdown', (e) => { e.stopPropagation(); aboyer(); });
 $('b-partage').onclick = async () => {
   const d = SAVE.defi, web = location.protocol.startsWith('http') ? ' ' + location.href.split(/[?#]/)[0] : '', j = new Date(d.j + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
@@ -8092,7 +8147,7 @@ function appliqueMaj(suite = '') {
 }
 addEventListener('pointerdown', () => { MAJ.doigt = performance.now(); }, true);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) chercheMaj(); }); for (const n of ['online', 'pageshow']) addEventListener(n, chercheMaj);
-setInterval(() => { if (MAJ.vue && !document.hidden && G.state === 'menu' && !$('menu').hidden && $('aideos').hidden && performance.now() - MAJ.doigt > 1500) appliqueMaj(); }, 1000); setTimeout(chercheMaj, 1500);
+setInterval(() => { if (!document.hidden && G.state === 'menu' && !$('menu').hidden && $('aideos').hidden && performance.now() - MAJ.doigt > 1500) appliqueMaj() || passeEnEco(); }, 1000); setTimeout(chercheMaj, 1500);
 
 // ---------- Démarrage ----------
 (async () => {
@@ -8103,8 +8158,8 @@ setInterval(() => { if (MAJ.vue && !document.hidden && G.state === 'menu' && !$(
   const names = new Set(); for (const b of Object.values(byBiome)) for (const n of [...b.low, ...b.high, ...b.tall, b.long, b.mov]) names.add(withColor(n)); for (const n of ['sac', 'frigo', 'poubelles', 'gamelle', 'balle', 'portail', ...CAT_COL.flat().flatMap((c) => ['chat:' + c, 'pile:' + c]), ...BIOMES.map((_, i) => 'median:' + i), 'arroseur', 'eau', 'crabe', 'feuilles:or', 'feuilles:herisson', 'trottinette', 'verglas', 'trampoline', 'virevoltant', 'pendule', 'potence', 'filet', 'fourriere', 'tampon', 'mouton', 'scarabee', 'geyser', 'gomme', 'gommeB', ...Object.values(BOSS).flatMap((b) => [b.mod, ...b.prep])]) names.add(n);
   // Décors : le quartier (toujours premier) et les deux mondes suivants. Les autres sont effacés, pour ne pas remplir la mémoire.
   const idle = () => {
-    biomeAt(G.D + BIOME_LEN * 2); const w = Math.floor(G.D / BIOME_LEN), utiles = [...new Set([...ordre.slice(w, w + 3), 0])]; let fait = false;
-    for (const b of utiles) { for (let v = 0; v < 4 && !fait; v++) if (!segGeos[b + '_' + v]) { buildSegment(b, v); fait = true; } if (fait) break; }
+    biomeAt(G.D + BIOME_LEN * (ULTRA ? 5 : 2)); const w = Math.floor(G.D / BIOME_LEN), utiles = [...new Set([...ordre.slice(w, w + (ULTRA ? 6 : 3)), 0])]; let fait = false;
+    for (const b of utiles) { for (let v = 0; v < NV && !fait; v++) { const g = segGeos[b + '_' + v]; if (!g) { buildSegment(b, v); fait = true; } else for (const t of [Q.petit, Q.pres]) if (t && !fait && !g.userData.loin?.[t]) { allege(g, t); fait = true; } } if (fait) break; }
     if (!fait) {
       const pris = new Set(segs.map((e) => e.g)); for (const c in segGeos) if (!utiles.includes(+c.split('_')[0]) && !pris.has(segGeos[c])) { const g = segGeos[c]; for (const l of Object.values(g.userData.loin || {})) l.dispose(); g.dispose(); delete segGeos[c]; }
       const n = names.values().next().value; if (n) { names.delete(n); GEO(n); fait = true; } else FL.pret = true;
